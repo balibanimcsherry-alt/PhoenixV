@@ -550,8 +550,11 @@ async def quote(checkin:str,checkout:str,guests:int=4,db:Session=Depends(get_db)
         nightly,pricing_source=await pricelabs_nightly_rate(checkin,checkout)
     s=get_settings(db)
     disc_pct=s.direct_discount_percent/100
-    gross=nightly*nights                          # Airbnb subtotal (nightly only)
-    discount=gross*disc_pct                       # direct-booking saving
+    ab_markup=s.airbnb_markup_percent/100
+    airbnb_nightly=nightly*(1+ab_markup)          # what Airbnb actually charges
+    airbnb_gross=airbnb_nightly*nights
+    gross=nightly*nights                          # PriceLabs base subtotal
+    discount=gross*disc_pct                       # direct-booking saving off base
     subtotal=gross-discount                       # direct nightly subtotal
     taxable=subtotal+s.cleaning_fee
     taxes=taxable*(s.tax_percent/100)
@@ -561,12 +564,12 @@ async def quote(checkin:str,checkout:str,guests:int=4,db:Session=Depends(get_db)
     override=db.query(PriceOverride).filter(PriceOverride.checkin==checkin,PriceOverride.checkout==checkout).first()
     if override:
         ot=override.total_override
-        airbnb_taxable=gross+s.cleaning_fee
+        airbnb_taxable=airbnb_gross+s.cleaning_fee
         airbnb_total_est=airbnb_taxable*(1+s.tax_percent/100)
         return {
             'available':available,'nights':nights,
-            'airbnb_nightly':round(nightly,2),
-            'airbnb_subtotal':round(gross,2),
+            'airbnb_nightly':round(airbnb_nightly,2),
+            'airbnb_subtotal':round(airbnb_gross,2),
             'airbnb_total_est':round(airbnb_total_est,2),
             'direct_nightly':round(ot/nights,2),
             'nightly_rate':round(ot/nights,2),
@@ -583,22 +586,24 @@ async def quote(checkin:str,checkout:str,guests:int=4,db:Session=Depends(get_db)
             'price_override':True,
             'price_override_label':override.label or 'Special rate — all fees and taxes included'
         }
-    # Airbnb comparison (same cleaning fee + taxes applied to their higher base)
-    airbnb_taxable=gross+s.cleaning_fee
+    # Airbnb comparison (markup applied to base, same cleaning fee + taxes)
+    airbnb_taxable=airbnb_gross+s.cleaning_fee
     airbnb_total_est=airbnb_taxable*(1+s.tax_percent/100)
+    direct_nightly=nightly*(1-disc_pct)
+    true_savings_pct=round((airbnb_nightly-direct_nightly)/airbnb_nightly*100) if airbnb_nightly else s.direct_discount_percent
     return {
         'available':available,'nights':nights,
-        'airbnb_nightly':round(nightly,2),
-        'airbnb_subtotal':round(gross,2),
+        'airbnb_nightly':round(airbnb_nightly,2),
+        'airbnb_subtotal':round(airbnb_gross,2),
         'airbnb_total_est':round(airbnb_total_est,2),
-        'direct_nightly':round(nightly*(1-disc_pct),2),
-        'nightly_rate':round(nightly*(1-disc_pct),2),
+        'direct_nightly':round(direct_nightly,2),
+        'nightly_rate':round(direct_nightly,2),
         'subtotal':round(subtotal,2),
         'cleaning_fee':s.cleaning_fee,
         'taxes':round(taxes,2),
         'security_deposit':security,
         'direct_discount':round(discount,2),
-        'discount_percent':s.direct_discount_percent,
+        'discount_percent':true_savings_pct,
         'total':round(total,2),
         'currency':'USD',
         'booking_mode':'instant' if s.instant_booking else 'approval',
