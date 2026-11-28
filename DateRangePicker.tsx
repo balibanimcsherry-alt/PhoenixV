@@ -9,10 +9,11 @@ interface BlockedRange { start: string; end: string; }
 type DPRange = { from?: Date; to?: Date };
 
 let _blockedSet: Set<string> = new Set();
+let _blockedRanges: BlockedRange[] = [];
 let _cacheAt = 0;
 
-async function loadBlocked(): Promise<Set<string>> {
-  if (_blockedSet.size && Date.now() - _cacheAt < 300_000) return _blockedSet;
+async function loadBlocked(): Promise<{ set: Set<string>; ranges: BlockedRange[] }> {
+  if (_blockedSet.size && Date.now() - _cacheAt < 300_000) return { set: _blockedSet, ranges: _blockedRanges };
   try {
     const d = await api<{ blocked: BlockedRange[] }>('/api/availability/blocked');
     const set = new Set<string>();
@@ -25,9 +26,10 @@ async function loadBlocked(): Promise<Set<string>> {
       }
     }
     _blockedSet = set;
+    _blockedRanges = d.blocked;
     _cacheAt = Date.now();
   } catch { /**/ }
-  return _blockedSet;
+  return { set: _blockedSet, ranges: _blockedRanges };
 }
 
 interface Props {
@@ -44,12 +46,18 @@ today.setHours(0, 0, 0, 0);
 export default function DateRangePicker({ checkin, checkout, onCheckin, onCheckout, inline }: Props) {
   const [open, setOpen] = useState(false);
   const [blockedSet, setBlockedSet] = useState<Set<string>>(new Set());
+  const [blockedRanges, setBlockedRanges] = useState<BlockedRange[]>([]);
   const [month, setMonth] = useState(new Date());
   const [priceMap, setPriceMap] = useState<Record<string, { price: number; color: string }>>({});
   const [popoverPos, setPopoverPos] = useState({ top: 0, left: 0 });
   const triggerRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => { loadBlocked().then(setBlockedSet); }, []);
+  useEffect(() => {
+    loadBlocked().then(({ set, ranges }) => {
+      setBlockedSet(set);
+      setBlockedRanges(ranges);
+    });
+  }, []);
 
   // Fetch prices for the two visible months and color-code by demand level
   useEffect(() => {
@@ -87,6 +95,22 @@ export default function DateRangePicker({ checkin, checkout, onCheckin, onChecko
 
   const isDisabled = (day: Date) => {
     if (day < today) return true;
+
+    // When picking checkout (checkin set, checkout not yet chosen): Airbnb-style turnaround.
+    // The check-in day of the very next booking is selectable as checkout (guests leave by 10am,
+    // new guests arrive at 4pm), but everything past that first blocked start is disabled.
+    if (checkin && !checkout) {
+      const checkinDate = parseISO(checkin);
+      if (day <= checkinDate) return true;
+      const nextStart = blockedRanges
+        .map(r => parseISO(r.start))
+        .filter(d => d > checkinDate)
+        .sort((a, b) => a.getTime() - b.getTime())[0];
+      if (!nextStart) return false;
+      if (day.getTime() === nextStart.getTime()) return false; // turnaround day — allow as checkout
+      return day > nextStart;
+    }
+
     return blockedSet.has(format(day, 'yyyy-MM-dd'));
   };
 
