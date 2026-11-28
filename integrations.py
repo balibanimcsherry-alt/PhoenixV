@@ -12,17 +12,23 @@ def _parse_ical_date(val: str) -> date:
 
 
 def _blocked_ranges(ical_text: str) -> list[tuple[date, date]]:
-    """Return list of (start, end) exclusive-end blocked ranges from iCal text."""
+    """Return list of (start, end) exclusive-end blocked ranges from iCal text.
+
+    Skips auto-generated gap/minimum-stay blocks (summary='Blocked', 'Not available',
+    etc.) — these are Airbnb/VRBO platform blocks, not real guest reservations.
+    """
     ranges = []
     in_event = False
-    dtstart = dtend = status = None
+    dtstart = dtend = status = summary = None
     for line in ical_text.splitlines():
         line = line.strip()
         if line == 'BEGIN:VEVENT':
-            in_event = True; dtstart = dtend = status = None
+            in_event = True; dtstart = dtend = status = summary = None
         elif line == 'END:VEVENT':
             if in_event and dtstart and dtend and dtend > dtstart and status != 'CANCELLED':
-                ranges.append((dtstart, dtend))
+                s = (summary or '').lower().strip()
+                if s not in _BLOCK_SUMMARIES:
+                    ranges.append((dtstart, dtend))
             in_event = False
         elif in_event:
             if line.startswith('DTSTART'):
@@ -35,6 +41,8 @@ def _blocked_ranges(ical_text: str) -> list[tuple[date, date]]:
                 except Exception: pass
             elif line.startswith('STATUS'):
                 status = line.split(':', 1)[-1].strip().upper()
+            elif line.startswith('SUMMARY'):
+                summary = line.split(':', 1)[-1]
     return ranges
 
 
