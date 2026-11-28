@@ -379,6 +379,27 @@ async def get_listings(
         if r.status_code>=400: raise HTTPException(502,'Guesty listings unavailable')
         return {**r.json(),'source':'live'}
 
+@app.get('/api/debug/blocked-source')
+async def debug_blocked_source(db:Session=Depends(get_db)):
+    """Temporary: show which DB rows are contributing to May 22-28 2027 block."""
+    rows = []
+    for r in db.query(IcalReservation).filter(
+        IcalReservation.checkin < '2027-05-28',
+        IcalReservation.checkout > '2027-05-22'
+    ).all():
+        rows.append({'table':'ical_reservations','id':r.id,'platform':r.platform,'summary':r.summary,'checkin':r.checkin,'checkout':r.checkout,'uid':r.uid})
+    for b in db.query(ManualBlock).filter(
+        ManualBlock.checkin < '2027-05-28',
+        ManualBlock.checkout > '2027-05-22'
+    ).all():
+        rows.append({'table':'manual_blocks','id':b.id,'checkin':b.checkin,'checkout':b.checkout,'reason':b.reason})
+    for b in db.query(BookingRequest).filter(
+        BookingRequest.checkin < '2027-05-28',
+        BookingRequest.checkout > '2027-05-22'
+    ).all():
+        rows.append({'table':'booking_requests','id':b.id,'checkin':b.checkin,'checkout':b.checkout,'status':b.status})
+    return {'rows': rows, 'count': len(rows)}
+
 @app.get('/api/debug/ical-raw')
 async def debug_ical_raw():
     """Temporary: show raw Airbnb iCal events with their SUMMARY so we can diagnose bad blocks."""
