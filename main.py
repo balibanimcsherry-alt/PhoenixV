@@ -379,56 +379,6 @@ async def get_listings(
         if r.status_code>=400: raise HTTPException(502,'Guesty listings unavailable')
         return {**r.json(),'source':'live'}
 
-@app.get('/api/debug/blocked-source')
-async def debug_blocked_source(db:Session=Depends(get_db)):
-    """Temporary: show which DB rows are contributing to May 22-28 2027 block."""
-    rows = []
-    for r in db.query(IcalReservation).filter(
-        IcalReservation.checkin < '2027-05-28',
-        IcalReservation.checkout > '2027-05-22'
-    ).all():
-        rows.append({'table':'ical_reservations','id':r.id,'platform':r.platform,'summary':r.summary,'checkin':r.checkin,'checkout':r.checkout,'uid':r.uid})
-    for b in db.query(ManualBlock).filter(
-        ManualBlock.checkin < '2027-05-28',
-        ManualBlock.checkout > '2027-05-22'
-    ).all():
-        rows.append({'table':'manual_blocks','id':b.id,'checkin':b.checkin,'checkout':b.checkout,'reason':b.reason})
-    for b in db.query(BookingRequest).filter(
-        BookingRequest.checkin < '2027-05-28',
-        BookingRequest.checkout > '2027-05-22'
-    ).all():
-        rows.append({'table':'booking_requests','id':b.id,'checkin':b.checkin,'checkout':b.checkout,'status':b.status})
-    return {'rows': rows, 'count': len(rows)}
-
-@app.get('/api/debug/ical-raw')
-async def debug_ical_raw():
-    """Temporary: show raw Airbnb iCal events with their SUMMARY so we can diagnose bad blocks."""
-    url = settings.airbnb_ical_url
-    if not url:
-        return {'error': 'no airbnb_ical_url configured'}
-    try:
-        async with httpx.AsyncClient(timeout=15) as c:
-            r = await c.get(url, follow_redirects=True)
-        if r.status_code != 200:
-            return {'error': f'HTTP {r.status_code}'}
-        events = []
-        in_ev = False
-        ev: dict = {}
-        for line in r.text.splitlines():
-            line = line.strip()
-            if line == 'BEGIN:VEVENT':
-                in_ev = True; ev = {}
-            elif line == 'END:VEVENT':
-                if in_ev and ev: events.append(ev)
-                in_ev = False
-            elif in_ev:
-                for key in ('DTSTART', 'DTEND', 'SUMMARY', 'STATUS', 'UID'):
-                    if line.startswith(key):
-                        ev[key] = line.split(':', 1)[-1].strip()
-        return {'total': len(events), 'events': events}
-    except Exception as e:
-        return {'error': str(e)}
-
 @app.get('/api/availability/blocked')
 async def blocked_dates(db:Session=Depends(get_db)):
     from integrations import _parse_ical_date, _blocked_ranges
@@ -448,7 +398,7 @@ async def blocked_dates(db:Session=Depends(get_db)):
             ci=date.fromisoformat(blk.checkin); co=date.fromisoformat(blk.checkout)
         except Exception: continue
         if co>today_dt: result.append({'start':str(ci),'end':str(co)})
-    for b in db.query(BookingRequest).filter(BookingRequest.status!='cancelled').all():
+    for b in db.query(BookingRequest).filter(BookingRequest.status.in_(['confirmed','pending_approval'])).all():
         try:
             ci=date.fromisoformat(b.checkin); co=date.fromisoformat(b.checkout)
         except Exception: continue
