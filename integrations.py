@@ -187,6 +187,12 @@ def _is_cross_calendar_block(platform: str, uid: str, summary: str) -> bool:
     if s in _BLOCK_SUMMARIES:
         return True
 
+    # Summary contains "not available" as a phrase — catches "Airbnb (Not available)",
+    # "VRBO (Not available)", etc. which are platform reflections of cross-platform bookings.
+    # These get deleted by dedup each cycle then re-inserted fresh, causing repeat emails.
+    if 'not available' in s:
+        return True
+
     # Summary contains a competing platform's name
     # e.g. "Airbnb (HM123)" appearing in VRBO's feed
     for p, tokens in _PLATFORM_TOKENS.items():
