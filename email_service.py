@@ -33,9 +33,12 @@ body,table,td,p,a,li{{-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%}}
 table,td{{mso-table-lspace:0;mso-table-rspace:0}}
 img{{-ms-interpolation-mode:bicubic;border:0;height:auto;line-height:100%;outline:none;text-decoration:none}}
 body{{margin:0;padding:0;background:linear-gradient(175deg,#d4f1f9 0%,#fffdf5 48%,#fff8e4 100%)}}
-.wrapper{{padding:32px 0 48px}}
-.shell{{max-width:620px;margin:0 auto;background:#ffffff;border-radius:22px;overflow:hidden;
+.wrapper{{padding:32px 16px 48px;max-width:960px;margin:0 auto}}
+.shell{{max-width:700px;margin:0 auto;background:#ffffff;border-radius:22px;overflow:hidden;
   box-shadow:0 12px 64px rgba(7,45,58,.18),0 2px 12px rgba(7,45,58,.08)}}
+@media only screen and (min-width:700px){{
+  .wrapper{{padding:40px 24px 56px}}
+}}
 /* TOP STRIPE — brand colours */
 .top-stripe{{height:6px;background:linear-gradient(90deg,{_C_CORAL} 0%,{_C_SAND} 22%,{_C_SEA} 45%,{_C_SEAFOAM} 65%,{_C_SEA} 80%,{_C_CORAL} 100%)}}
 /* Hero */
@@ -119,14 +122,17 @@ body{{margin:0;padding:0;background:linear-gradient(175deg,#d4f1f9 0%,#fffdf5 48
 .footer-links a:hover{{opacity:1}}
 .footer-divider{{height:1px;background:linear-gradient(90deg,transparent,{_C_SEAFOAM},transparent);margin:0 0 14px}}
 .footer-legal{{font-size:11px;color:#8cc8d8;line-height:1.6}}
-@media only screen and (max-width:480px){{
-  .body{{padding:26px 22px!important}}
-  .hero-text{{padding:0 22px 28px!important}}
-  .hero-title{{font-size:26px!important}}
-  .footer{{padding:26px 22px!important}}
-  .date-cell{{padding:16px!important}}
-  .wave-bg-inner{{padding:22px!important}}
-  .ref-box{{padding:16px 18px!important}}
+@media only screen and (max-width:600px){{
+  .shell{{border-radius:0!important}}
+  .wrapper{{padding:0!important}}
+  .body{{padding:24px 18px!important}}
+  .hero-text{{padding:0 18px 24px!important}}
+  .hero-title{{font-size:24px!important}}
+  .footer{{padding:24px 18px!important}}
+  .date-cell{{padding:14px!important}}
+  .wave-bg-inner{{padding:18px!important}}
+  .ref-box{{padding:14px 16px!important}}
+  .cta-btn{{padding:15px 32px!important;font-size:14px!important}}
 }}
 """
 
@@ -150,7 +156,7 @@ def _shell(hero_img: str, hero_gradient: str, eyebrow: str, title: str, subtitle
 
   <!-- HERO IMAGE -->
   <tr><td style="padding:0;font-size:0;line-height:0">
-    <img class="hero-img" src="{hero_img}" alt="Coastal Haven — Orange Beach, AL" width="640">
+    <img class="hero-img" src="{hero_img}" alt="Coastal Haven — Orange Beach, AL" width="700" style="width:100%;display:block;max-height:380px;object-fit:cover">
   </td></tr>
 
   <!-- HERO TEXT OVER GRADIENT -->
@@ -1239,9 +1245,9 @@ def preview_review_request() -> str:
 # HOLIDAY TEMPLATES
 # ════════════════════════════════════════════════════════════════════════════
 
-IMG_HERO_CHRISTMAS = 'https://images.unsplash.com/photo-1512389098783-66b81f86e199?w=640&h=380&fit=crop&q=85'
-IMG_HERO_SPRING    = 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=640&h=380&fit=crop&q=85'
-IMG_HERO_FIREWORKS = 'https://images.unsplash.com/photo-1531366936337-7c912a4589a7?w=640&h=380&fit=crop&q=85'
+IMG_HERO_CHRISTMAS = 'https://images.unsplash.com/photo-1476673160081-cf065607f449?w=700&h=380&fit=crop&q=85'  # golden Gulf sunset
+IMG_HERO_SPRING    = 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=700&h=380&fit=crop&q=85'  # turquoise Gulf water
+IMG_HERO_FIREWORKS = 'https://images.unsplash.com/photo-1499793983690-e29da59ef1c2?w=700&h=380&fit=crop&q=85'  # sunset beach
 
 HOLIDAY_TEMPLATES: dict[str, dict] = {
     'christmas': {
@@ -1251,7 +1257,7 @@ HOLIDAY_TEMPLATES: dict[str, dict] = {
         'subject': '✨ Warmest Holiday Wishes from Coastal Haven',
         'headline': 'Wishing You a Joyful Holiday Season',
         'hero_img': IMG_HERO_CHRISTMAS,
-        'hero_gradient': 'linear-gradient(180deg,rgba(5,30,60,.18) 0%,rgba(5,15,45,.78) 100%)',
+        'hero_gradient': 'linear-gradient(180deg,rgba(5,30,60,.12) 0%,rgba(5,15,45,.44) 100%)',
         'body_html': """<p class="greeting">As the holidays arrive, we're thinking of every guest who shared a sunrise or sunset with us on the Gulf this year. Whether you spent your stay with family, friends, or that someone special — we're grateful you chose Coastal Haven.</p>
 <div class="wave-bg" style="border-radius:16px;overflow:hidden;margin:0 0 28px"><div class="wave-bg-inner">
   <div style="text-align:center;padding:8px 0"><div style="font-size:38px;margin-bottom:10px">🌊</div>
@@ -1270,7 +1276,7 @@ HOLIDAY_TEMPLATES: dict[str, dict] = {
         'subject': '🎉 Happy New Year from Orange Beach — New Adventures Await',
         'headline': 'Start the New Year by the Sea',
         'hero_img': IMG_HERO_FIREWORKS,
-        'hero_gradient': 'linear-gradient(180deg,rgba(10,15,60,.22) 0%,rgba(5,10,50,.80) 100%)',
+        'hero_gradient': 'linear-gradient(180deg,rgba(10,15,60,.14) 0%,rgba(5,10,50,.44) 100%)',
         'body_html': """<p class="greeting">Here's to a brand-new year filled with sun-soaked mornings, salty air, and the kind of rest you only find steps from the Gulf. We hope 2027 brings you everything you've been waiting for — and a few unexpected beautiful moments too.</p>
 <div class="info-box info-box-sand"><h3>🌅 New Year, New Beach Trip</h3><ul>
   <li>Start the year with something to look forward to — book your summer stay</li>
@@ -1289,7 +1295,7 @@ HOLIDAY_TEMPLATES: dict[str, dict] = {
         'subject': "💕 Escape to the Beach This Valentine's Day",
         'headline': 'A Romantic Gulf Getaway Awaits',
         'hero_img': IMG_HERO_SUNSET,
-        'hero_gradient': 'linear-gradient(180deg,rgba(80,10,30,.15) 0%,rgba(60,5,20,.72) 100%)',
+        'hero_gradient': 'linear-gradient(180deg,rgba(80,10,30,.10) 0%,rgba(60,5,20,.46) 100%)',
         'body_html': """<p class="greeting">Imagine watching the sun melt into the Gulf from a 14th-floor private balcony — the kind of evening that doesn't need a plan, just the right person beside you. This Valentine's Day, trade the crowded restaurant for the sound of waves and an endless horizon.</p>
 <div class="info-box info-box-teal"><h3>🌅 Perfect for Two</h3><ul>
   <li>Private gulf-front balcony — sunrise and sunset views</li>
@@ -1305,7 +1311,7 @@ HOLIDAY_TEMPLATES: dict[str, dict] = {
         'subject': '🌊 Spring Break on the Gulf — Reserve Your Family\'s Spot',
         'headline': 'Spring Break Starts at the Water\'s Edge',
         'hero_img': IMG_HERO_SPRING,
-        'hero_gradient': 'linear-gradient(180deg,rgba(5,40,30,.12) 0%,rgba(5,30,55,.72) 100%)',
+        'hero_gradient': 'linear-gradient(180deg,rgba(5,40,30,.08) 0%,rgba(5,30,55,.44) 100%)',
         'body_html': """<p class="greeting">Spring break is just around the corner — and the Gulf is already calling. Coastal Haven sleeps up to 10 guests across 3 bedrooms, with direct beach access, a heated pool, and the kind of wide-open space that makes every family trip feel easy.</p>
 <div class="info-box info-box-teal"><h3>🏖️ Why Families Love It Here</h3><ul>
   <li>Sleeps up to 10 — perfect for extended families</li>
@@ -1325,7 +1331,7 @@ HOLIDAY_TEMPLATES: dict[str, dict] = {
         'subject': '🇺🇸 Memorial Day Weekend — Summer at Coastal Haven Starts Here',
         'headline': 'Kick Off Summer on the Gulf Coast',
         'hero_img': IMG_HERO_TEAL,
-        'hero_gradient': 'linear-gradient(180deg,rgba(5,30,80,.15) 0%,rgba(5,20,60,.72) 100%)',
+        'hero_gradient': 'linear-gradient(180deg,rgba(5,30,80,.10) 0%,rgba(5,20,60,.44) 100%)',
         'body_html': """<p class="greeting">Memorial Day weekend marks the official start of Gulf Coast summer — warm water, long evenings on the balcony, and that first real beach day that makes the whole year worth it. Coastal Haven is the perfect home base for your family's kick-off weekend.</p>
 <div class="info-box info-box-teal"><h3>🌅 Memorial Day at Coastal Haven</h3><ul>
   <li>Direct beach access — no driving, no parking hassle</li>
@@ -1341,7 +1347,7 @@ HOLIDAY_TEMPLATES: dict[str, dict] = {
         'subject': '🎆 Fourth of July on the Gulf — Fireworks, Sand & Sea',
         'headline': "Celebrate America's Birthday on the Beach",
         'hero_img': IMG_HERO_FIREWORKS,
-        'hero_gradient': 'linear-gradient(180deg,rgba(10,10,60,.20) 0%,rgba(5,5,45,.78) 100%)',
+        'hero_gradient': 'linear-gradient(180deg,rgba(10,10,60,.12) 0%,rgba(5,5,45,.44) 100%)',
         'body_html': """<p class="greeting">There's nowhere quite like the Gulf Coast on the Fourth of July — fireworks over the water, kids running on the sand as the sun goes down, and the whole sky lighting up over the horizon. Coastal Haven puts you right at the center of it all.</p>
 <div class="info-box info-box-teal"><h3>🎇 July 4th Weekend</h3><ul>
   <li>Watch fireworks from the 14th-floor balcony or the beach below</li>
@@ -1357,7 +1363,7 @@ HOLIDAY_TEMPLATES: dict[str, dict] = {
         'subject': '☀️ One Last Summer Splash — Labor Day at Coastal Haven',
         'headline': "Make the Most of Summer's Final Weekend",
         'hero_img': IMG_HERO_TEAL,
-        'hero_gradient': 'linear-gradient(180deg,rgba(5,40,20,.12) 0%,rgba(5,30,55,.72) 100%)',
+        'hero_gradient': 'linear-gradient(180deg,rgba(5,40,20,.08) 0%,rgba(5,30,55,.44) 100%)',
         'body_html': """<p class="greeting">Summer isn't over yet — Labor Day weekend on the Gulf is some of the best beach weather of the year. The water is warm, the crowds have thinned, and the sunsets turn the sky every shade of gold and coral. It's the perfect final chapter to a great summer.</p>
 <div class="info-box info-box-teal"><h3>🌊 End Summer Right</h3><ul>
   <li>September Gulf water stays warm through the month</li>
@@ -1373,7 +1379,7 @@ HOLIDAY_TEMPLATES: dict[str, dict] = {
         'subject': '🦃 A Beachside Thanksgiving — Grateful for Gulf Sunsets',
         'headline': 'Thanksgiving at Coastal Haven',
         'hero_img': IMG_HERO_SUNSET,
-        'hero_gradient': 'linear-gradient(180deg,rgba(80,30,5,.15) 0%,rgba(60,20,5,.72) 100%)',
+        'hero_gradient': 'linear-gradient(180deg,rgba(80,30,5,.10) 0%,rgba(60,20,5,.44) 100%)',
         'body_html': """<p class="greeting">What if Thanksgiving this year meant waking up to a Gulf Coast sunrise, sharing a meal in a fully equipped kitchen with the ocean as your backdrop, and spending the long weekend somewhere that feels like a world away from the everyday? Coastal Haven makes it easy.</p>
 <div class="info-box info-box-sand"><h3>🌅 Thanksgiving on the Gulf</h3><ul>
   <li>Full kitchen — plenty of space for a real Thanksgiving meal</li>
@@ -1389,7 +1395,7 @@ HOLIDAY_TEMPLATES: dict[str, dict] = {
         'subject': '🌅 We Miss You at Coastal Haven — Come Back to the Beach',
         'headline': "It's Been a While Since Your Last Beach Trip",
         'hero_img': IMG_HERO_REVIEW,
-        'hero_gradient': 'linear-gradient(180deg,rgba(80,40,5,.12) 0%,rgba(50,20,5,.68) 100%)',
+        'hero_gradient': 'linear-gradient(180deg,rgba(80,40,5,.08) 0%,rgba(50,20,5,.42) 100%)',
         'body_html': """<p class="greeting">It feels like it's been too long since your last Gulf Coast morning. The 14th-floor balcony is still here, the Gulf is still beautiful, and there's something about coming back to a place where you've made good memories that feels a little like coming home.</p>
 <div class="info-box info-box-teal"><h3>🏖️ Welcome Back Perks</h3><ul>
   <li>Use code <strong>RETURN10</strong> for a 10% returning-guest discount</li>
@@ -1407,7 +1413,7 @@ HOLIDAY_TEMPLATES: dict[str, dict] = {
         'subject': '🏖️ Summer on the Gulf — Book Early for the Best Dates',
         'headline': 'Your Gulf Coast Summer Starts Here',
         'hero_img': IMG_HERO_TEAL,
-        'hero_gradient': 'linear-gradient(180deg,rgba(5,30,60,.12) 0%,rgba(5,25,50,.72) 100%)',
+        'hero_gradient': 'linear-gradient(180deg,rgba(5,30,60,.08) 0%,rgba(5,25,50,.44) 100%)',
         'body_html': """<p class="greeting">Summer on the Alabama Gulf Coast is everything you want it to be — sugar-white sand, emerald water, long warm evenings and the kind of slow pace that reminds you why vacation matters. Coastal Haven's summer dates are starting to book, and the best weeks go first.</p>
 <div class="info-box info-box-teal"><h3>☀️ Why Book Now</h3><ul>
   <li>Peak summer weeks (July 4th, Memorial Day) sell out months ahead</li>
