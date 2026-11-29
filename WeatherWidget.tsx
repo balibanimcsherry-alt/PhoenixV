@@ -67,6 +67,7 @@ export default function WeatherWidget() {
   const [cond, icon] = wmo(data.code);
 
   return (
+    <>
     <div className="weather-strip">
       <div className="weather-current">
         <span className="weather-icon">{icon}</span>
@@ -95,5 +96,9 @@ export default function WeatherWidget() {
         })}
       </div>
     </div>
+    <p className="weather-theme-note">
+      Site colors &amp; effects reflect live weather at the property
+    </p>
+    </>
   );
 }
