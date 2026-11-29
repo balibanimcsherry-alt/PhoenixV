@@ -19,24 +19,25 @@ PROPERTY_URL  = 'https://orangebeachstay.com'
 SUPPORT_EMAIL = settings.from_email or settings.smtp_user or 'balibanimcsherry@gmail.com'
 
 # Deep ocean palette
-_C_OCEAN   = '#072d3a'   # darkest teal — footer, text
-_C_TEAL    = '#0a4f5e'   # primary brand teal
-_C_SEA     = '#1a8fa0'   # medium — links, accents
-_C_SEAFOAM = '#5ac8d8'   # light — dividers, highlights
-_C_SAND    = '#c8922a'   # warm sand gold
-_C_PEARL   = '#f3fafb'   # off-white backgrounds
+_C_OCEAN   = '#004f62'   # deep Gulf water — footer, strong text
+_C_TEAL    = '#006e8a'   # tropical teal — primary brand
+_C_SEA     = '#00a8c8'   # bright aqua — links, accents
+_C_SEAFOAM = '#5dd9ea'   # light seafoam — highlights
+_C_SAND    = '#f0a020'   # golden sand — warm accent
+_C_CORAL   = '#ff6e4a'   # beach coral / sunset
+_C_PEARL   = '#fffdf6'   # warm sandy cream — backgrounds
 
 # ── Shared CSS ───────────────────────────────────────────────────────────────
 _CSS = f"""
 body,table,td,p,a,li{{-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%}}
 table,td{{mso-table-lspace:0;mso-table-rspace:0}}
 img{{-ms-interpolation-mode:bicubic;border:0;height:auto;line-height:100%;outline:none;text-decoration:none}}
-body{{margin:0;padding:0;background:linear-gradient(160deg,#ddf0f3 0%,#f4fafc 55%,#eaf5f0 100%)}}
+body{{margin:0;padding:0;background:linear-gradient(175deg,#d4f1f9 0%,#fffdf5 48%,#fff8e4 100%)}}
 .wrapper{{padding:32px 0 48px}}
 .shell{{max-width:620px;margin:0 auto;background:#ffffff;border-radius:22px;overflow:hidden;
   box-shadow:0 12px 64px rgba(7,45,58,.18),0 2px 12px rgba(7,45,58,.08)}}
 /* TOP STRIPE — brand colours */
-.top-stripe{{height:5px;background:linear-gradient(90deg,{_C_TEAL} 0%,{_C_SEA} 30%,{_C_SEAFOAM} 55%,{_C_SAND} 75%,{_C_TEAL} 100%)}}
+.top-stripe{{height:6px;background:linear-gradient(90deg,{_C_CORAL} 0%,{_C_SAND} 22%,{_C_SEA} 45%,{_C_SEAFOAM} 65%,{_C_SEA} 80%,{_C_CORAL} 100%)}}
 /* Hero */
 .hero-img{{width:100%;display:block;max-height:360px;object-fit:cover}}
 .hero-overlay{{margin-top:-8px}}
@@ -51,15 +52,15 @@ body{{margin:0;padding:0;background:linear-gradient(160deg,#ddf0f3 0%,#f4fafc 55
 .greeting{{font-size:16px;line-height:1.8;color:#1a3840;margin:0 0 28px;
   font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}}
 /* Ref box */
-.ref-box{{background:linear-gradient(135deg,#e6f6f8,#cdedf3);border:1px solid #a8d8e4;
+.ref-box{{background:linear-gradient(135deg,#fff8e4,#ffefc8);border:1px solid #f5d888;
   border-radius:14px;padding:20px 28px;text-align:center;margin:0 0 30px;
-  box-shadow:inset 0 1px 4px rgba(10,79,94,.06)}}
+  box-shadow:inset 0 1px 4px rgba(240,160,32,.08)}}
 .ref-label{{font-size:10px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:{_C_SEA};margin-bottom:8px}}
 .ref-number{{font-family:Georgia,serif;font-size:27px;font-weight:700;color:{_C_TEAL};letter-spacing:1.5px}}
 /* Date band */
 .date-band{{border-radius:14px;overflow:hidden;border:1px solid #b8dfe8;margin:0 0 30px}}
 .date-cell{{padding:22px 28px;text-align:center;
-  background:linear-gradient(160deg,#eef9fb,{_C_PEARL})}}
+  background:linear-gradient(160deg,#dff6fa,#fffdf6)}}
 .date-divider{{width:1px;background:linear-gradient(180deg,transparent,#a8d4dc,transparent)}}
 .date-label{{font-size:9px;font-weight:900;letter-spacing:2.5px;text-transform:uppercase;color:{_C_SEA};margin-bottom:8px}}
 .date-value{{font-family:Georgia,serif;font-size:17px;font-weight:700;color:{_C_OCEAN};line-height:1.3}}
@@ -72,13 +73,13 @@ body{{margin:0;padding:0;background:linear-gradient(160deg,#ddf0f3 0%,#f4fafc 55
 .detail-row:last-child td{{border-bottom:none}}
 .detail-row td:first-child{{color:#6a9eaa;white-space:nowrap;width:38%;font-weight:500}}
 .detail-row td:last-child{{font-weight:600;color:{_C_OCEAN}}}
-.detail-total td{{background:linear-gradient(135deg,#dff3f7,#cdedf3);border-bottom:none!important}}
+.detail-total td{{background:linear-gradient(135deg,#dff6fa,#c8eef5);border-bottom:none!important}}
 .detail-total td:first-child{{font-weight:700;color:{_C_TEAL}}}
 .detail-total td:last-child{{font-size:21px;font-weight:800;color:{_C_TEAL}}}
 /* Info boxes */
 .info-box{{border-radius:14px;padding:24px 28px;margin:0 0 26px}}
-.info-box-teal{{background:linear-gradient(135deg,#e4f6f8,#d6eff4);border-left:4px solid {_C_TEAL}}}
-.info-box-sand{{background:linear-gradient(135deg,#fdf5e4,#faecd4);border-left:4px solid {_C_SAND}}}
+.info-box-teal{{background:linear-gradient(135deg,#dff7fa,#c4eef5);border-left:4px solid {_C_SEA}}}
+.info-box-sand{{background:linear-gradient(135deg,#fff6dc,#ffeab8);border-left:4px solid {_C_SAND}}}
 .info-box-green{{background:linear-gradient(135deg,#eaf7ef,#d8f0e4);border-left:4px solid #2a9d5c}}
 .info-box h3{{font-size:11px;font-weight:800;color:{_C_TEAL};margin:0 0 14px;
   text-transform:uppercase;letter-spacing:1.2px}}
@@ -89,35 +90,35 @@ body{{margin:0;padding:0;background:linear-gradient(160deg,#ddf0f3 0%,#f4fafc 55
   font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}}
 /* Stats */
 .stat-cell{{text-align:center;padding:22px 12px;
-  background:linear-gradient(160deg,#eef9fb,{_C_PEARL});border-radius:12px;
-  border:1px solid #c8e8ee}}
+  background:linear-gradient(160deg,#dff7fc,#fffdf5);border-radius:12px;
+  border:1px solid #a8e4f0}}
 .stat-value{{font-family:Georgia,serif;font-size:30px;font-weight:700;color:{_C_TEAL};line-height:1}}
 .stat-label{{font-size:10px;color:#7aabb4;text-transform:uppercase;letter-spacing:1.2px;margin-top:6px}}
 /* CTA */
 .cta{{text-align:center;margin:32px 0 10px}}
 .cta-btn{{display:inline-block;
-  background:linear-gradient(135deg,{_C_TEAL} 0%,{_C_SEA} 100%);
+  background:linear-gradient(135deg,{_C_CORAL} 0%,{_C_SAND} 100%);
   color:#ffffff!important;text-decoration:none;padding:18px 52px;
   border-radius:999px;font-size:15px;font-weight:700;letter-spacing:.5px;
-  box-shadow:0 8px 28px rgba(10,79,94,.38),0 2px 6px rgba(10,79,94,.18)}}
+  box-shadow:0 8px 28px rgba(255,110,74,.38),0 2px 6px rgba(255,110,74,.18)}}
 /* Wave accent */
 .wave-div{{height:7px;background:linear-gradient(90deg,
-  {_C_SEAFOAM} 0%,{_C_TEAL} 20%,{_C_SEA} 40%,{_C_SAND} 60%,{_C_SEA} 80%,{_C_SEAFOAM} 100%)}}
+  {_C_CORAL} 0%,{_C_SAND} 20%,{_C_SEA} 42%,{_C_SEAFOAM} 58%,{_C_SEA} 78%,{_C_CORAL} 100%)}}
 /* Wave-bg content band */
 .wave-bg{{background-color:#edf8fa;background-image:url('{IMG_WAVE_BG}');
   background-size:cover;background-position:center;background-repeat:no-repeat}}
 .wave-bg-inner{{background:rgba(238,248,250,.94);padding:28px 36px}}
 /* Footer */
-.footer{{background:linear-gradient(160deg,{_C_OCEAN} 0%,#082535 100%);padding:34px 44px;text-align:center}}
+.footer{{background:linear-gradient(160deg,#005f72 0%,#007a90 60%,#005f72 100%);padding:34px 44px;text-align:center}}
 .footer-logo{{font-family:Georgia,serif;font-size:19px;font-weight:700;
   color:{_C_SAND};margin:0 0 10px;letter-spacing:.5px}}
-.footer-tagline{{font-size:12px;color:{_C_SEAFOAM};margin:0 0 16px;font-style:italic;opacity:.8}}
-.footer-addr{{font-size:12px;color:#7aacb8;line-height:2;margin:0 0 16px}}
+.footer-tagline{{font-size:12px;color:{_C_SEAFOAM};margin:0 0 16px;font-style:italic;opacity:.88}}
+.footer-addr{{font-size:12px;color:#a8dce8;line-height:2;margin:0 0 16px}}
 .footer-links{{margin:0 0 16px}}
-.footer-links a{{color:{_C_SEAFOAM};font-size:12px;text-decoration:none;margin:0 10px;opacity:.9}}
+.footer-links a{{color:{_C_SEAFOAM};font-size:12px;text-decoration:none;margin:0 10px;opacity:.92}}
 .footer-links a:hover{{opacity:1}}
-.footer-divider{{height:1px;background:linear-gradient(90deg,transparent,{_C_TEAL},transparent);margin:0 0 14px}}
-.footer-legal{{font-size:11px;color:#3d6572;line-height:1.6}}
+.footer-divider{{height:1px;background:linear-gradient(90deg,transparent,{_C_SEAFOAM},transparent);margin:0 0 14px}}
+.footer-legal{{font-size:11px;color:#8cc8d8;line-height:1.6}}
 @media only screen and (max-width:480px){{
   .body{{padding:26px 22px!important}}
   .hero-text{{padding:0 22px 28px!important}}
