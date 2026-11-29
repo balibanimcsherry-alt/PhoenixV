@@ -32,13 +32,10 @@ _CSS = f"""
 body,table,td,p,a,li{{-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%}}
 table,td{{mso-table-lspace:0;mso-table-rspace:0}}
 img{{-ms-interpolation-mode:bicubic;border:0;height:auto;line-height:100%;outline:none;text-decoration:none}}
-body{{margin:0;padding:0;background:linear-gradient(175deg,#d4f1f9 0%,#fffdf5 48%,#fff8e4 100%)}}
-.wrapper{{padding:32px 16px 48px;max-width:960px;margin:0 auto}}
-.shell{{max-width:700px;margin:0 auto;background:#ffffff;border-radius:22px;overflow:hidden;
+body{{margin:0;padding:0;background:#d4f1f9;-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%}}
+.outer{{width:100%!important;background:linear-gradient(175deg,#d4f1f9 0%,#fffdf5 48%,#fff8e4 100%)}}
+.shell{{max-width:760px;margin:0 auto;background:#ffffff;border-radius:22px;overflow:hidden;
   box-shadow:0 12px 64px rgba(7,45,58,.18),0 2px 12px rgba(7,45,58,.08)}}
-@media only screen and (min-width:700px){{
-  .wrapper{{padding:40px 24px 56px}}
-}}
 /* TOP STRIPE — brand colours */
 .top-stripe{{height:6px;background:linear-gradient(90deg,{_C_CORAL} 0%,{_C_SAND} 22%,{_C_SEA} 45%,{_C_SEAFOAM} 65%,{_C_SEA} 80%,{_C_CORAL} 100%)}}
 /* Hero */
@@ -124,7 +121,7 @@ body{{margin:0;padding:0;background:linear-gradient(175deg,#d4f1f9 0%,#fffdf5 48
 .footer-legal{{font-size:11px;color:#8cc8d8;line-height:1.6}}
 @media only screen and (max-width:600px){{
   .shell{{border-radius:0!important}}
-  .wrapper{{padding:0!important}}
+  .outer-td{{padding:0!important}}
   .body{{padding:24px 18px!important}}
   .hero-text{{padding:0 18px 24px!important}}
   .hero-title{{font-size:24px!important}}
@@ -148,15 +145,16 @@ def _shell(hero_img: str, hero_gradient: str, eyebrow: str, title: str, subtitle
 <style>{_CSS}</style>
 </head>
 <body>
-<div class="wrapper">
-<table class="shell" width="100%" cellpadding="0" cellspacing="0" role="presentation">
+<table class="outer" width="100%" cellpadding="0" cellspacing="0" role="presentation" style="background:linear-gradient(175deg,#d4f1f9 0%,#fffdf5 48%,#fff8e4 100%)">
+<tr><td class="outer-td" align="center" style="padding:40px 20px 56px">
+<table class="shell" width="760" cellpadding="0" cellspacing="0" role="presentation" style="max-width:760px;width:100%">
 
   <!-- TOP BRAND STRIPE -->
   <tr><td class="top-stripe" style="padding:0;font-size:0;line-height:0">&nbsp;</td></tr>
 
   <!-- HERO IMAGE -->
   <tr><td style="padding:0;font-size:0;line-height:0">
-    <img class="hero-img" src="{hero_img}" alt="Coastal Haven — Orange Beach, AL" width="700" style="width:100%;display:block;max-height:380px;object-fit:cover">
+    <img class="hero-img" src="{hero_img}" alt="Coastal Haven — Orange Beach, AL" width="760" style="width:100%;display:block;max-height:380px;object-fit:cover">
   </td></tr>
 
   <!-- HERO TEXT OVER GRADIENT -->
@@ -199,7 +197,8 @@ def _shell(hero_img: str, hero_gradient: str, eyebrow: str, title: str, subtitle
   </td></tr>
 
 </table>
-</div>
+</td></tr>
+</table>
 </body>
 </html>"""
 

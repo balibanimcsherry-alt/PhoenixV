@@ -22,8 +22,8 @@ type Settings = {
   airbnb_markup_percent: number; vrbo_markup_percent: number; booking_markup_percent: number;
 };
 const defaults: Settings = {
-  instant_booking: true, direct_discount_percent: 10, cleaning_fee: 220,
-  tax_percent: 15, security_mode: 'authorization', security_amount: 500,
+  instant_booking: true, direct_discount_percent: 10, cleaning_fee: 210,
+  tax_percent: 15, security_mode: 'none', security_amount: 0,
   cancellation_policy: 'Full refund up to 30 days before arrival; 50% refund up to 14 days before arrival; non-refundable inside 14 days.',
   promo_code: 'RETURN10', promo_percent: 10,
   airbnb_markup_percent: 17, vrbo_markup_percent: 20, booking_markup_percent: 25,

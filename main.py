@@ -227,6 +227,10 @@ def get_settings(db:Session):
     s=db.get(AppSettings,1)
     if not s:
         s=AppSettings(id=1); db.add(s); db.commit(); db.refresh(s)
+    changed=False
+    if s.security_mode=='authorization': s.security_mode='none'; changed=True
+    if s.cleaning_fee in (185.0,220.0): s.cleaning_fee=210.0; changed=True
+    if changed: db.commit(); db.refresh(s)
     return s
 
 def make_token(): return jwt.encode({'sub':'admin','exp':datetime.now(timezone.utc)+timedelta(hours=12)},settings.jwt_secret,algorithm='HS256')
@@ -560,7 +564,7 @@ async def quote(checkin:str,checkout:str,guests:int=4,db:Session=Depends(get_db)
     taxable=subtotal+s.cleaning_fee
     taxes=taxable*(s.tax_percent/100)
     total=taxable+taxes
-    security=round(total*0.20,2) if s.security_mode=='authorization' else 0
+    security=0
     # Check for admin price override (exact date match)
     override=db.query(PriceOverride).filter(PriceOverride.checkin==checkin,PriceOverride.checkout==checkout).first()
     if override:
