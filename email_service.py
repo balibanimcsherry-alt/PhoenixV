@@ -186,7 +186,7 @@ def _shell(hero_img: str, hero_gradient: str, eyebrow: str, title: str, subtitle
     <div class="footer-links">
       <a href="{PROPERTY_URL}">Book Direct &amp; Save</a>
       &nbsp;·&nbsp;
-      <a href="mailto:{SUPPORT_EMAIL}">Contact Host</a>
+      <a href="{PROPERTY_URL}/contact">Contact Host</a>
       &nbsp;·&nbsp;
       <a href="{PROPERTY_URL}/#faq">FAQs</a>
     </div>
@@ -1521,4 +1521,33 @@ def send_approval_email(campaign: dict, audience_count: int, approve_url: str, a
         return _send(admin_email, f'[Action Required] Approve Campaign: {name}', html)
     except Exception as e:
         log.error('Approval email failed: %s', e)
+        return False
+
+
+def send_contact_notification(name: str, email: str, phone: str, message: str, admin_email: str) -> bool:
+    """Notify the owner when a contact form is submitted."""
+    if not admin_email:
+        return False
+    body = f"""
+<p class="greeting" style="font-size:17px;font-weight:700;color:#0a4f5e">New Contact Form Submission</p>
+<div class="ref-box">
+  <div class="ref-label">From</div>
+  <div class="ref-number" style="font-size:22px">{name}</div>
+</div>
+<table class="detail-table" style="margin:0 0 28px">
+  <tr class="detail-row"><td>Email</td><td><a href="mailto:{email}" style="color:{_C_SEA}">{email}</a></td></tr>
+  {'<tr class="detail-row"><td>Phone</td><td><a href="tel:' + phone + '" style="color:' + _C_SEA + '">' + phone + '</a></td></tr>' if phone else ''}
+</table>
+<div class="info-box info-box-teal"><h3>Message</h3>
+  <p style="font-size:15px;color:#1a3840;line-height:1.8;white-space:pre-wrap">{message}</p>
+</div>
+<div class="cta"><a class="cta-btn" href="mailto:{email}">Reply to {name}</a></div>"""
+    html = _shell(IMG_HERO_TEAL,
+        f'linear-gradient(160deg,rgba(5,30,40,.12) 0%,{_C_OCEAN}88 100%)',
+        'New Guest Inquiry', PROPERTY_NAME,
+        'Someone just reached out via the contact form', body)
+    try:
+        return _send(admin_email, f'New inquiry from {name} — Coastal Haven', html)
+    except Exception as e:
+        log.error('Contact notification failed: %s', e)
         return False

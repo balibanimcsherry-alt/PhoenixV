@@ -22,7 +22,8 @@ import analytics as _analytics
 from email_service import (send_booking_confirmation, send_owner_notification,
     preview_booking_confirmation, preview_pre_arrival, preview_checkout_reminder, preview_review_request,
     send_marketing_campaign, send_caretaker_notification, send_password_reset, send_username_reminder,
-    build_campaign_email_html, send_campaign_to_guest, send_approval_email, HOLIDAY_TEMPLATES)
+    build_campaign_email_html, send_campaign_to_guest, send_approval_email, HOLIDAY_TEMPLATES,
+    send_contact_notification)
 import secrets
 import hashlib
 app=FastAPI(title='Coastal Haven API',version='1.0.0')
@@ -731,9 +732,21 @@ async def stripe_webhook(request:Request,db:Session=Depends(get_db)):
                 _notify_caretakers(db, {**data, 'platform':'direct'})
     return {'ok':True}
 
+@app.get('/api/host-contact')
+def host_contact():
+    return {'phone': settings.host_phone}
+
 @app.post('/api/chat/messages')
 def chat(payload:ChatIn,db:Session=Depends(get_db)):
-    m=ChatMessage(name=payload.name,email=payload.email,message=payload.message);db.add(m);db.commit();return {'ok':True}
+    m=ChatMessage(name=payload.name,email=payload.email,message=payload.message);db.add(m);db.commit()
+    admin_email=settings.admin_email or settings.from_email or settings.smtp_user
+    # extract phone if appended to message
+    phone='';msg=payload.message
+    for line in msg.splitlines():
+        if line.lower().startswith('phone:'):
+            phone=line.split(':',1)[1].strip();break
+    asyncio.create_task(asyncio.to_thread(send_contact_notification,payload.name,payload.email,phone,msg,admin_email))
+    return {'ok':True}
 
 def _admin_identifier_ok(ident:str) -> bool:
     ident=(ident or '').strip()

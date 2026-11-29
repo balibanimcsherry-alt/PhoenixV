@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Header from './Header';
 import Footer from './Footer';
 import SEOMeta from './SEOMeta';
@@ -16,6 +16,10 @@ export default function Contact() {
   const [sent, setSent] = useState(false);
   const [err, setErr] = useState('');
   const [loading, setLoading] = useState(false);
+  const [hostPhone, setHostPhone] = useState('');
+  useEffect(() => {
+    api<{ phone: string }>('/api/host-contact').then(d => setHostPhone(d.phone)).catch(() => {});
+  }, []);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -136,6 +140,20 @@ export default function Contact() {
             <p>Check-in is at <strong>4:00 PM</strong>. Checkout is <strong>10:00 AM</strong>.</p>
             <p>Phoenix V is at 24400 Perdido Beach Blvd, Orange Beach, AL 36561.</p>
             <p>Exact unit information is provided after confirmed booking.</p>
+
+            {hostPhone && (
+              <div style={{ marginTop: 28, padding: '20px 24px', background: 'var(--sand-light, #fff8e4)', borderRadius: 14, border: '1px solid #f5d888' }}>
+                <h3 style={{ margin: '0 0 8px' }}>Prefer to text?</h3>
+                <p style={{ margin: '0 0 14px', fontSize: 14 }}>On your phone? Tap below to send a text message directly to the host.</p>
+                <a
+                  href={`sms:${hostPhone}`}
+                  className="btn"
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}
+                >
+                  💬 Text us at {hostPhone}
+                </a>
+              </div>
+            )}
 
             <div style={{ marginTop: 28 }}>
               <h3>Prefer to book now?</h3>

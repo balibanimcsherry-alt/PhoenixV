@@ -28,6 +28,7 @@ class Settings(BaseSettings):
     caretaker_password:str='caretaker-change-me'
     caretaker_email:str=''
     admin_email:str=''
+    host_phone:str=''
     model_config=SettingsConfigDict(env_file=str(_ENV),extra='ignore')
 
     @property
