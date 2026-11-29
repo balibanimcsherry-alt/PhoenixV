@@ -82,41 +82,18 @@ function makePetals(n: number) {
   }));
 }
 
-// Three tiers of stars for visual depth
-function makeStars() {
-  const tiny   = Array.from({ length: 40 }, (_, i) => ({ x: rng(i*17.1)*100, y: rng(i*17.2)*75, sz: 1,   delay: rng(i*17.3)*5, dur: 2+rng(i*17.4)*3  }));
-  const small  = Array.from({ length: 28 }, (_, i) => ({ x: rng(i*19.1)*100, y: rng(i*19.2)*68, sz: 1.6, delay: rng(i*19.3)*4, dur: 1.5+rng(i*19.4)*2.5 }));
-  const medium = Array.from({ length: 14 }, (_, i) => ({ x: rng(i*23.1)*100, y: rng(i*23.2)*60, sz: 2.5, delay: rng(i*23.3)*3, dur: 1+rng(i*23.4)*2 }));
-  return [...tiny, ...small, ...medium];
-}
-
-// Shooting stars – 3 at very different timing so they feel random
-const SHOOT_CONFIGS = [
-  { top: '8%',  right: '22%', period: 17, offset: 0  },
-  { top: '14%', right: '55%', period: 23, offset: 7  },
-  { top: '5%',  right: '38%', period: 31, offset: 13 },
-];
-
-// Shrimp boats & fishing vessels — bright work lights near the Gulf horizon
-function makeBoatLights(n: number) {
+// Sky lanterns — rise slowly from the beach below on Gulf nights
+function makeLanterns(n: number) {
   return Array.from({ length: n }, (_, i) => ({
-    x: 4 + rng(i * 41.1) * 92,
-    y: 44 + rng(i * 41.2) * 9,        // horizon zone: 44–53% down
-    sz: 2.5 + rng(i * 41.3) * 3.5,
-    delay: rng(i * 41.4) * 12,
-    driftDur: 20 + rng(i * 41.5) * 35,
-    glowDur: 1.8 + rng(i * 41.6) * 2.8,
-    dx: (rng(i * 41.7) - 0.5) * 28,
-    warm: rng(i * 41.8) > 0.35,        // 65% cool white work lights, 35% warm amber
+    x:       5 + rng(i * 29.1) * 90,
+    sz:      22 + rng(i * 29.2) * 28,
+    dx:      (rng(i * 29.3) - 0.5) * 80,
+    rot:     (rng(i * 29.4) - 0.5) * 18,
+    riseDur: 16 + rng(i * 29.5) * 14,
+    glowDur: 1.8 + rng(i * 29.6) * 2.2,
+    delay:   rng(i * 29.7) * 20,
   }));
 }
-
-// Oil / gas platform warning lights — faint red blinks on the far horizon
-const PLATFORM_LIGHTS = [
-  { left: '12%', top: '47%', delay: 0   },
-  { left: '47%', top: '46%', delay: 1.8 },
-  { left: '76%', top: '48%', delay: 0.9 },
-];
 
 // ── Main export ────────────────────────────────────────────────
 export default function WeatherTheme() {
@@ -173,12 +150,11 @@ function ThemeOverlay({ theme }: { theme: Theme }) {
   // Show moon/stars for clear-ish nights (not stormy/rainy/snowy)
   const clearNight = isNight && !isRain && !isStorm && !isSnow;
 
-  const drops      = useMemo(() => makeDrops(isStorm ? 110 : 68), []);
-  const flakes     = useMemo(() => makeFlakes(40), []);
-  const leaves     = useMemo(() => makeLeaves(18), []);
-  const petals     = useMemo(() => makePetals(20), []);
-  const stars      = useMemo(() => makeStars(), []);
-  const boatLights = useMemo(() => makeBoatLights(7), []);
+  const drops    = useMemo(() => makeDrops(isStorm ? 110 : 68), []);
+  const flakes   = useMemo(() => makeFlakes(40), []);
+  const leaves   = useMemo(() => makeLeaves(18), []);
+  const petals   = useMemo(() => makePetals(20), []);
+  const lanterns = useMemo(() => makeLanterns(6), []);
 
   return (
     <div className={`wt-overlay wt-${theme}`} aria-hidden="true">
@@ -219,52 +195,18 @@ function ThemeOverlay({ theme }: { theme: Theme }) {
         } as S}>{p.char}</span>
       ))}
 
-      {/* ── Night sky ── */}
-      {clearNight && <>
-        {/* Shooting stars */}
-        {SHOOT_CONFIGS.map((cfg, i) => (
-          <span key={i} className="wt-shoot" style={{
-            top: cfg.top, right: cfg.right,
-            animationDuration: `${cfg.period}s`,
-            animationDelay: `${cfg.offset}s`,
-          } as S} />
-        ))}
-
-        {/* Stars — three size tiers */}
-        {stars.map((s, i) => (
-          <span key={i} className="wt-star" style={{
-            left: `${s.x}%`, top: `${s.y}%`,
-            width: `${s.sz}px`, height: `${s.sz}px`,
-            animationDelay: `${s.delay}s`, animationDuration: `${s.dur}s`,
-          } as S} />
-        ))}
-
-        {/* Shrimp boats & fishing vessels on the Gulf */}
-        {boatLights.map((b, i) => (
-          <span key={i} className={`wt-boat-light${b.warm ? ' warm' : ''}`} style={{
-            left: `${b.x}%`, top: `${b.y}%`,
-            width: `${b.sz}px`, height: `${b.sz}px`,
-            animationDelay: `${b.delay}s`,
-            '--wt-drift-dur': `${b.driftDur}s`,
-            '--wt-glow-dur':  `${b.glowDur}s`,
-            '--wt-dx': `${b.dx}px`,
-          } as S} />
-        ))}
-
-        {/* Oil / gas platform warning lights on the far horizon */}
-        {PLATFORM_LIGHTS.map((p, i) => (
-          <span key={i} className="wt-platform-light" style={{
-            left: p.left, top: p.top,
-            animationDelay: `${p.delay}s`,
-          }} />
-        ))}
-
-        {/* Bioluminescence — faint blue-green in breaking waves below */}
-        <div className="wt-bio-glow" />
-
-        {/* Warm shore glow — building & beach lighting from below */}
-        <div className="wt-shore-glow" />
-      </>}
+      {/* ── Night sky — sky lanterns ── */}
+      {clearNight && lanterns.map((l, i) => (
+        <span key={i} className="wt-lantern" style={{
+          left: `${l.x}%`,
+          width: `${l.sz}px`, height: `${l.sz * 1.25}px`,
+          '--wt-dx': `${l.dx}px`,
+          '--wt-rot': `${l.rot}deg`,
+          '--wt-rise-dur': `${l.riseDur}s`,
+          '--wt-rise-delay': `${l.delay}s`,
+          '--wt-glow-dur': `${l.glowDur}s`,
+        } as S} />
+      ))}
 
       {isStorm && <div className="wt-lightning" />}
     </div>
