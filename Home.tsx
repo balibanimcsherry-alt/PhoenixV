@@ -1,4 +1,5 @@
 import { Waves, BedDouble, Bath, Users, MapPin, Heart, ShieldCheck, Star, Baby, Dumbbell, Flame } from 'lucide-react';
+import { useState, useEffect } from 'react';
 import Header from './Header';
 import Footer from './Footer';
 import BookingBar from './BookingBar';
@@ -7,6 +8,36 @@ import PhotoGallery from './PhotoGallery';
 import SEOMeta from './SEOMeta';
 import LocalGuide from './LocalGuide';
 import { amenities, reviews } from './content';
+import { api } from './api';
+
+type MarketingSpot = { id: number; title: string; body: string; cta_text: string; cta_url: string; bg_color: string; location: string; };
+
+function HomeSpots() {
+  const [spots, setSpots] = useState<MarketingSpot[]>([]);
+  useEffect(() => {
+    api<MarketingSpot[]>('/api/marketing/spots?location=home_banner').then(setSpots).catch(() => {});
+  }, []);
+  if (!spots.length) return null;
+  return (
+    <section style={{ padding: '0 24px 8px' }}>
+      <div style={{ maxWidth: 1200, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 10 }}>
+        {spots.map(s => (
+          <div key={s.id} style={{ background: s.bg_color, borderRadius: 14, padding: '16px 22px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
+            <div>
+              <strong style={{ color: '#0a4f5e', fontSize: 16 }}>{s.title}</strong>
+              {s.body && <p style={{ margin: '4px 0 0', color: '#334', fontSize: 14 }}>{s.body}</p>}
+            </div>
+            {s.cta_text && s.cta_url && (
+              <a href={s.cta_url} style={{ display: 'inline-block', padding: '9px 22px', background: '#0a4f5e', color: '#fff', borderRadius: 9, fontSize: 14, fontWeight: 700, textDecoration: 'none', whiteSpace: 'nowrap' }}>
+                {s.cta_text}
+              </a>
+            )}
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
 
 export default function Home(){
   return <div>
@@ -25,6 +56,7 @@ export default function Home(){
       </section>
 
       <WeatherWidget/>
+      <HomeSpots/>
 
       <section className="trust-strip"><div><Star/>Guest favorite</div><div><ShieldCheck/>Professionally cleaned</div><div><Heart/>Family focused</div><div><MapPin/>Direct beach access</div></section>
 

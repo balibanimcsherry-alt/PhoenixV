@@ -12,7 +12,7 @@ import httpx
 import asyncio
 from config import settings
 from db import Base, engine, get_db
-from models import AppSettings, ChatMessage, BookingRequest, Customer, IcalReservation, Task, Expense, GuestReview, AutoMessage, PropertyInfo, DailyPrice, MarketingLog, ManualBlock, CaretakerAccount, PriceOverride, PasswordResetToken, AdminCredential
+from models import AppSettings, ChatMessage, BookingRequest, Customer, IcalReservation, Task, Expense, GuestReview, AutoMessage, PropertyInfo, DailyPrice, MarketingLog, ManualBlock, CaretakerAccount, PriceOverride, PasswordResetToken, AdminCredential, MarketingCampaign, MarketingSpot
 from schemas import AdminLogin, ChatIn, BookingIn, SettingsSchema, CustomerRegister, CustomerLogin, PriceOverrideIn
 from passlib.context import CryptContext
 _pwd=CryptContext(schemes=['bcrypt'],deprecated='auto')
@@ -21,7 +21,8 @@ from email_reader import fetch_ota_guest_info
 import analytics as _analytics
 from email_service import (send_booking_confirmation, send_owner_notification,
     preview_booking_confirmation, preview_pre_arrival, preview_checkout_reminder, preview_review_request,
-    send_marketing_campaign, send_caretaker_notification, send_password_reset, send_username_reminder)
+    send_marketing_campaign, send_caretaker_notification, send_password_reset, send_username_reminder,
+    build_campaign_email_html, send_campaign_to_guest, send_approval_email, HOLIDAY_TEMPLATES)
 import secrets
 import hashlib
 app=FastAPI(title='Coastal Haven API',version='1.0.0')
@@ -2081,6 +2082,195 @@ async def send_marketing(campaign_id:str, _:None=Depends(require_admin), db:Sess
         db.add(MarketingLog(campaign_id=campaign_id, recipient_count=sent))
     db.commit()
     return {'sent': sent, 'failed': failed, 'total': len(recipients)}
+
+# ── Marketing Campaigns (DB-backed) ─────────────────────────────────────────
+
+class CampaignIn(BaseModel):
+    name: str
+    subject: str
+    headline: str = ''
+    body_html: str = ''
+    template_key: str = 'custom'
+    cta_text: str = 'Book Now →'
+    cta_url: str = 'https://orangebeachstay.com/book'
+    audience: str = 'all_guests'
+
+def _campaign_audience(db: Session, audience: str) -> list[tuple[str, str]]:
+    """Return list of (email, name) for the given audience."""
+    today_s = date.today().isoformat()
+    q = db.query(BookingRequest).filter(BookingRequest.email != '', BookingRequest.status == 'confirmed')
+    if audience == 'past_guests':
+        q = q.filter(BookingRequest.checkout < today_s)
+    elif audience == 'future_guests':
+        q = q.filter(BookingRequest.checkin >= today_s)
+    seen = set()
+    result = []
+    for b in q.all():
+        if b.email and b.email not in seen:
+            seen.add(b.email)
+            result.append((b.email, b.guest_name or 'Valued Guest'))
+    # Also include OTA guests with emails
+    ota_q = db.query(IcalReservation).filter(IcalReservation.guest_email != '')
+    for r in ota_q.all():
+        if r.guest_email and r.guest_email not in seen:
+            seen.add(r.guest_email)
+            result.append((r.guest_email, r.guest_name or 'Valued Guest'))
+    return result
+
+@app.get('/api/admin/marketing/db-campaigns')
+def list_db_campaigns(_:None=Depends(require_admin), db:Session=Depends(get_db)):
+    rows = db.query(MarketingCampaign).order_by(MarketingCampaign.created_at.desc()).all()
+    return [{'id':r.id,'name':r.name,'subject':r.subject,'headline':r.headline,
+             'body_html':r.body_html,'template_key':r.template_key,'cta_text':r.cta_text,
+             'cta_url':r.cta_url,'audience':r.audience,'status':r.status,
+             'created_at':r.created_at.isoformat(),'approved_at':r.approved_at.isoformat() if r.approved_at else None,
+             'sent_at':r.sent_at.isoformat() if r.sent_at else None,'sent_count':r.sent_count} for r in rows]
+
+@app.post('/api/admin/marketing/db-campaigns', status_code=201)
+def create_db_campaign(body:CampaignIn, _:None=Depends(require_admin), db:Session=Depends(get_db)):
+    row = MarketingCampaign(name=body.name,subject=body.subject,headline=body.headline,
+        body_html=body.body_html,template_key=body.template_key,cta_text=body.cta_text,
+        cta_url=body.cta_url,audience=body.audience,status='draft')
+    db.add(row); db.commit(); db.refresh(row)
+    return {'id':row.id,'status':row.status}
+
+@app.put('/api/admin/marketing/db-campaigns/{cid}')
+def update_db_campaign(cid:int, body:CampaignIn, _:None=Depends(require_admin), db:Session=Depends(get_db)):
+    row = db.get(MarketingCampaign, cid)
+    if not row: raise HTTPException(404,'Campaign not found')
+    if row.status == 'sent': raise HTTPException(400,'Cannot edit a sent campaign')
+    row.name=body.name; row.subject=body.subject; row.headline=body.headline
+    row.body_html=body.body_html; row.template_key=body.template_key; row.cta_text=body.cta_text
+    row.cta_url=body.cta_url; row.audience=body.audience; row.status='draft'
+    row.approval_token=''
+    db.commit()
+    return {'ok':True}
+
+@app.delete('/api/admin/marketing/db-campaigns/{cid}')
+def delete_db_campaign(cid:int, _:None=Depends(require_admin), db:Session=Depends(get_db)):
+    row = db.get(MarketingCampaign, cid)
+    if not row: raise HTTPException(404,'Campaign not found')
+    db.delete(row); db.commit()
+    return {'ok':True}
+
+@app.post('/api/admin/marketing/db-campaigns/{cid}/request-approval')
+async def request_campaign_approval(cid:int, _:None=Depends(require_admin), db:Session=Depends(get_db)):
+    row = db.get(MarketingCampaign, cid)
+    if not row: raise HTTPException(404,'Campaign not found')
+    if row.status == 'sent': raise HTTPException(400,'Campaign already sent')
+    admin_email = settings.admin_email or settings.from_email or settings.smtp_user
+    if not admin_email: raise HTTPException(400,'No admin_email configured — add ADMIN_EMAIL env var on Render')
+    token = secrets.token_urlsafe(32)
+    row.approval_token = token
+    row.status = 'pending_approval'
+    db.commit()
+    audience = _campaign_audience(db, row.audience)
+    approve_url = f'https://orangebeachstay.com/api/marketing/approve/{token}'
+    campaign_dict = {'name':row.name,'subject':row.subject,'headline':row.headline,
+                     'body_html':row.body_html,'template_key':row.template_key,
+                     'cta_text':row.cta_text,'cta_url':row.cta_url,'audience':row.audience}
+    ok = await asyncio.to_thread(send_approval_email, campaign_dict, len(audience), approve_url, admin_email)
+    if not ok:
+        raise HTTPException(502, f'Failed to send approval email to {admin_email}')
+    return {'ok':True,'sent_to':admin_email,'audience_count':len(audience)}
+
+@app.get('/api/marketing/approve/{token}')
+async def approve_campaign(token:str, db:Session=Depends(get_db)):
+    from fastapi.responses import HTMLResponse
+    row = db.query(MarketingCampaign).filter(MarketingCampaign.approval_token==token).first()
+    if not row:
+        return HTMLResponse('<html><body style="font-family:sans-serif;text-align:center;padding:60px"><h2>⚠️ Invalid or expired approval link</h2><p>This link has already been used or does not exist.</p></body></html>', status_code=404)
+    if row.status == 'sent':
+        return HTMLResponse(f'<html><body style="font-family:sans-serif;text-align:center;padding:60px"><h2>✅ Already Sent</h2><p>This campaign was already sent to {row.sent_count} guests on {row.sent_at}.</p></body></html>')
+    if row.status not in ('pending_approval', 'draft'):
+        return HTMLResponse('<html><body style="font-family:sans-serif;text-align:center;padding:60px"><h2>Campaign not ready</h2></body></html>', status_code=400)
+    # Send to all recipients
+    audience = _campaign_audience(db, row.audience)
+    campaign_dict = {'name':row.name,'subject':row.subject,'headline':row.headline,
+                     'body_html':row.body_html,'template_key':row.template_key,
+                     'cta_text':row.cta_text,'cta_url':row.cta_url}
+    sent = failed = 0
+    for email_addr, guest_name in audience:
+        ok = await asyncio.to_thread(send_campaign_to_guest, campaign_dict, email_addr, guest_name)
+        if ok: sent += 1
+        else: failed += 1
+    row.status = 'sent'
+    row.sent_at = datetime.utcnow()
+    row.sent_count = sent
+    row.approval_token = ''  # consume the token
+    db.commit()
+    return HTMLResponse(f"""<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Campaign Sent</title>
+<style>body{{font-family:-apple-system,sans-serif;background:#f0faf9;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0}}
+.card{{background:#fff;border-radius:20px;padding:48px 56px;text-align:center;box-shadow:0 8px 40px rgba(10,79,94,.12);max-width:480px}}
+h1{{color:#0a4f5e;font-size:28px;margin:0 0 12px}}.count{{font-size:48px;font-weight:800;color:#0a4f5e;margin:20px 0}}
+p{{color:#5a8a94;line-height:1.7;margin:0 0 20px}}.badge{{display:inline-block;background:#e6f8f0;color:#1a7a4e;border-radius:8px;padding:6px 18px;font-weight:700;font-size:13px}}</style></head>
+<body><div class="card"><div style="font-size:48px">✅</div><h1>Campaign Sent!</h1>
+<div class="count">{sent}</div><p>emails delivered successfully{f" ({failed} failed)" if failed else ""} for campaign <strong>{row.name}</strong>.</p>
+<div class="badge">🌊 Coastal Haven Marketing</div></div></body></html>""")
+
+@app.get('/api/admin/marketing/audience-count')
+def marketing_audience_count(audience:str='all_guests', _:None=Depends(require_admin), db:Session=Depends(get_db)):
+    return {'count': len(_campaign_audience(db, audience))}
+
+@app.get('/api/admin/marketing/holiday-templates')
+def list_holiday_templates(_:None=Depends(require_admin)):
+    return [{'key':k,'name':v['name'],'emoji':v['emoji'],'timing':v['timing'],
+             'subject':v['subject'],'headline':v['headline']} for k,v in HOLIDAY_TEMPLATES.items()]
+
+@app.get('/api/admin/marketing/holiday-template/{key}')
+def get_holiday_template(key:str, _:None=Depends(require_admin)):
+    tpl = HOLIDAY_TEMPLATES.get(key)
+    if not tpl: raise HTTPException(404,'Template not found')
+    return {**tpl,'key':key}
+
+# ── Marketing Spots ───────────────────────────────────────────────────────────
+
+class SpotIn(BaseModel):
+    location: str = 'home_banner'
+    title: str = ''
+    body: str = ''
+    cta_text: str = ''
+    cta_url: str = ''
+    active: bool = True
+    bg_color: str = '#e6f6f8'
+    sort_order: int = 0
+
+@app.get('/api/admin/marketing/spots')
+def list_spots(_:None=Depends(require_admin), db:Session=Depends(get_db)):
+    rows = db.query(MarketingSpot).order_by(MarketingSpot.sort_order, MarketingSpot.created_at).all()
+    return [{'id':r.id,'location':r.location,'title':r.title,'body':r.body,'cta_text':r.cta_text,
+             'cta_url':r.cta_url,'active':r.active,'bg_color':r.bg_color,'sort_order':r.sort_order} for r in rows]
+
+@app.post('/api/admin/marketing/spots', status_code=201)
+def create_spot(body:SpotIn, _:None=Depends(require_admin), db:Session=Depends(get_db)):
+    row = MarketingSpot(location=body.location,title=body.title,body=body.body,
+        cta_text=body.cta_text,cta_url=body.cta_url,active=body.active,
+        bg_color=body.bg_color,sort_order=body.sort_order)
+    db.add(row); db.commit(); db.refresh(row)
+    return {'id':row.id}
+
+@app.put('/api/admin/marketing/spots/{sid}')
+def update_spot(sid:int, body:SpotIn, _:None=Depends(require_admin), db:Session=Depends(get_db)):
+    row = db.get(MarketingSpot, sid)
+    if not row: raise HTTPException(404,'Spot not found')
+    row.location=body.location; row.title=body.title; row.body=body.body
+    row.cta_text=body.cta_text; row.cta_url=body.cta_url; row.active=body.active
+    row.bg_color=body.bg_color; row.sort_order=body.sort_order
+    db.commit(); return {'ok':True}
+
+@app.delete('/api/admin/marketing/spots/{sid}')
+def delete_spot(sid:int, _:None=Depends(require_admin), db:Session=Depends(get_db)):
+    row = db.get(MarketingSpot, sid)
+    if not row: raise HTTPException(404,'Spot not found')
+    db.delete(row); db.commit(); return {'ok':True}
+
+@app.get('/api/marketing/spots')
+def public_spots(location:str='', db:Session=Depends(get_db)):
+    q = db.query(MarketingSpot).filter(MarketingSpot.active==True)
+    if location: q = q.filter(MarketingSpot.location==location)
+    rows = q.order_by(MarketingSpot.sort_order, MarketingSpot.created_at).all()
+    return [{'id':r.id,'location':r.location,'title':r.title,'body':r.body,
+             'cta_text':r.cta_text,'cta_url':r.cta_url,'bg_color':r.bg_color} for r in rows]
 
 from fastapi.staticfiles import StaticFiles as _StaticFiles
 from fastapi.responses import FileResponse as _FileResponse, RedirectResponse as _RedirectResponse

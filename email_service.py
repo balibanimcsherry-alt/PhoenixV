@@ -1233,3 +1233,286 @@ def preview_review_request() -> str:
 <div class="cta"><a class="cta-btn" href="{PROPERTY_URL}/#book">Book Your Return Stay →</a></div>"""
     return _shell(IMG_HERO_REVIEW, 'linear-gradient(180deg,rgba(80,40,5,.10) 0%,rgba(50,20,5,.62) 100%)',
         'Thanks for Staying!', 'We hope the Gulf treated you well 🌊', f'Booking {ref} · We\'d love your review', body)
+
+# ════════════════════════════════════════════════════════════════════════════
+# HOLIDAY TEMPLATES
+# ════════════════════════════════════════════════════════════════════════════
+
+IMG_HERO_CHRISTMAS = 'https://images.unsplash.com/photo-1512389098783-66b81f86e199?w=640&h=380&fit=crop&q=85'
+IMG_HERO_SPRING    = 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=640&h=380&fit=crop&q=85'
+IMG_HERO_FIREWORKS = 'https://images.unsplash.com/photo-1531366936337-7c912a4589a7?w=640&h=380&fit=crop&q=85'
+
+HOLIDAY_TEMPLATES: dict[str, dict] = {
+    'christmas': {
+        'name': 'Christmas & Holiday Season',
+        'emoji': '🎄',
+        'timing': 'Send early–mid December',
+        'subject': '✨ Warmest Holiday Wishes from Coastal Haven',
+        'headline': 'Wishing You a Joyful Holiday Season',
+        'hero_img': IMG_HERO_CHRISTMAS,
+        'hero_gradient': 'linear-gradient(180deg,rgba(5,30,60,.18) 0%,rgba(5,15,45,.78) 100%)',
+        'body_html': """<p class="greeting">As the holidays arrive, we're thinking of every guest who shared a sunrise or sunset with us on the Gulf this year. Whether you spent your stay with family, friends, or that someone special — we're grateful you chose Coastal Haven.</p>
+<div class="wave-bg" style="border-radius:16px;overflow:hidden;margin:0 0 28px"><div class="wave-bg-inner">
+  <div style="text-align:center;padding:8px 0"><div style="font-size:38px;margin-bottom:10px">🌊</div>
+  <div style="font-family:Georgia,serif;font-size:18px;font-weight:700;color:#0a4f5e;line-height:1.5">"May your holidays be as peaceful as a Gulf Coast morning."</div></div>
+</div></div>
+<div class="info-box info-box-teal"><h3>🎁 Give the Gift of the Beach</h3><ul>
+  <li>Book your 2027 summer dates now — availability is filling fast</li>
+  <li>Direct bookings save 10% vs Airbnb — more for the holidays</li>
+  <li>Perfect gift idea for families and couples who love the coast</li>
+</ul></div>""",
+    },
+    'new_year': {
+        'name': "New Year's Greetings",
+        'emoji': '🥂',
+        'timing': 'Send late December – early January',
+        'subject': '🎉 Happy New Year from Orange Beach — New Adventures Await',
+        'headline': 'Start the New Year by the Sea',
+        'hero_img': IMG_HERO_FIREWORKS,
+        'hero_gradient': 'linear-gradient(180deg,rgba(10,15,60,.22) 0%,rgba(5,10,50,.80) 100%)',
+        'body_html': """<p class="greeting">Here's to a brand-new year filled with sun-soaked mornings, salty air, and the kind of rest you only find steps from the Gulf. We hope 2027 brings you everything you've been waiting for — and a few unexpected beautiful moments too.</p>
+<div class="info-box info-box-sand"><h3>🌅 New Year, New Beach Trip</h3><ul>
+  <li>Start the year with something to look forward to — book your summer stay</li>
+  <li>Memorial Day, July 4th, and Labor Day weekends book out early</li>
+  <li>Use code <strong>RETURN10</strong> if you've stayed with us before</li>
+</ul></div>
+<div class="wave-bg" style="border-radius:16px;overflow:hidden;margin:0 0 28px"><div class="wave-bg-inner">
+  <div style="text-align:center"><div style="font-family:Georgia,serif;font-size:28px;font-weight:700;color:#0a4f5e">Happy New Year</div>
+  <div style="font-size:14px;color:#5a8a94;margin-top:8px;font-style:italic">From all of us at Coastal Haven · Orange Beach, Alabama</div></div>
+</div></div>""",
+    },
+    'valentines': {
+        'name': "Valentine's Day — Couples Escape",
+        'emoji': '💕',
+        'timing': 'Send late January – early February',
+        'subject': "💕 Escape to the Beach This Valentine's Day",
+        'headline': 'A Romantic Gulf Getaway Awaits',
+        'hero_img': IMG_HERO_SUNSET,
+        'hero_gradient': 'linear-gradient(180deg,rgba(80,10,30,.15) 0%,rgba(60,5,20,.72) 100%)',
+        'body_html': """<p class="greeting">Imagine watching the sun melt into the Gulf from a 14th-floor private balcony — the kind of evening that doesn't need a plan, just the right person beside you. This Valentine's Day, trade the crowded restaurant for the sound of waves and an endless horizon.</p>
+<div class="info-box info-box-teal"><h3>🌅 Perfect for Two</h3><ul>
+  <li>Private gulf-front balcony — sunrise and sunset views</li>
+  <li>Full kitchen for a romantic dinner in with Gulf views</li>
+  <li>Hot tub on-site, quiet mornings on the sand</li>
+  <li>Book direct and save 10% — no Airbnb fees</li>
+</ul></div>""",
+    },
+    'spring_break': {
+        'name': 'Spring Break — Family Season',
+        'emoji': '🌊',
+        'timing': 'Send February – March',
+        'subject': '🌊 Spring Break on the Gulf — Reserve Your Family\'s Spot',
+        'headline': 'Spring Break Starts at the Water\'s Edge',
+        'hero_img': IMG_HERO_SPRING,
+        'hero_gradient': 'linear-gradient(180deg,rgba(5,40,30,.12) 0%,rgba(5,30,55,.72) 100%)',
+        'body_html': """<p class="greeting">Spring break is just around the corner — and the Gulf is already calling. Coastal Haven sleeps up to 10 guests across 3 bedrooms, with direct beach access, a heated pool, and the kind of wide-open space that makes every family trip feel easy.</p>
+<div class="info-box info-box-teal"><h3>🏖️ Why Families Love It Here</h3><ul>
+  <li>Sleeps up to 10 — perfect for extended families</li>
+  <li>Steps to sugar-white sand with calm Gulf waters</li>
+  <li>Heated pool, splash pad, kids' play areas on-site</li>
+  <li>Full kitchen — save on dining out</li>
+</ul></div>
+<div class="info-box info-box-sand"><h3>⚡ Spring break weeks fill fast</h3><ul>
+  <li>March and early April dates are going quickly</li>
+  <li>Book direct and save 10% vs Airbnb or VRBO</li>
+</ul></div>""",
+    },
+    'memorial_day': {
+        'name': 'Memorial Day — Summer Kick-Off',
+        'emoji': '🇺🇸',
+        'timing': 'Send 4–6 weeks before Memorial Day',
+        'subject': '🇺🇸 Memorial Day Weekend — Summer at Coastal Haven Starts Here',
+        'headline': 'Kick Off Summer on the Gulf Coast',
+        'hero_img': IMG_HERO_TEAL,
+        'hero_gradient': 'linear-gradient(180deg,rgba(5,30,80,.15) 0%,rgba(5,20,60,.72) 100%)',
+        'body_html': """<p class="greeting">Memorial Day weekend marks the official start of Gulf Coast summer — warm water, long evenings on the balcony, and that first real beach day that makes the whole year worth it. Coastal Haven is the perfect home base for your family's kick-off weekend.</p>
+<div class="info-box info-box-teal"><h3>🌅 Memorial Day at Coastal Haven</h3><ul>
+  <li>Direct beach access — no driving, no parking hassle</li>
+  <li>14th-floor panoramic Gulf views from the private balcony</li>
+  <li>Sleeps up to 10 — bring the whole family</li>
+  <li>Heated pool, hot tub, and resort amenities</li>
+</ul></div>""",
+    },
+    'july_4': {
+        'name': 'Fourth of July',
+        'emoji': '🎆',
+        'timing': 'Send 3–4 weeks before July 4th',
+        'subject': '🎆 Fourth of July on the Gulf — Fireworks, Sand & Sea',
+        'headline': "Celebrate America's Birthday on the Beach",
+        'hero_img': IMG_HERO_FIREWORKS,
+        'hero_gradient': 'linear-gradient(180deg,rgba(10,10,60,.20) 0%,rgba(5,5,45,.78) 100%)',
+        'body_html': """<p class="greeting">There's nowhere quite like the Gulf Coast on the Fourth of July — fireworks over the water, kids running on the sand as the sun goes down, and the whole sky lighting up over the horizon. Coastal Haven puts you right at the center of it all.</p>
+<div class="info-box info-box-teal"><h3>🎇 July 4th Weekend</h3><ul>
+  <li>Watch fireworks from the 14th-floor balcony or the beach below</li>
+  <li>Steps from the sand — no driving on the busiest beach day of the year</li>
+  <li>Peak summer availability — book early</li>
+  <li>Use code <strong>RETURN10</strong> for returning guests</li>
+</ul></div>""",
+    },
+    'labor_day': {
+        'name': "Labor Day — Last of Summer",
+        'emoji': '☀️',
+        'timing': 'Send 3–4 weeks before Labor Day',
+        'subject': '☀️ One Last Summer Splash — Labor Day at Coastal Haven',
+        'headline': "Make the Most of Summer's Final Weekend",
+        'hero_img': IMG_HERO_TEAL,
+        'hero_gradient': 'linear-gradient(180deg,rgba(5,40,20,.12) 0%,rgba(5,30,55,.72) 100%)',
+        'body_html': """<p class="greeting">Summer isn't over yet — Labor Day weekend on the Gulf is some of the best beach weather of the year. The water is warm, the crowds have thinned, and the sunsets turn the sky every shade of gold and coral. It's the perfect final chapter to a great summer.</p>
+<div class="info-box info-box-teal"><h3>🌊 End Summer Right</h3><ul>
+  <li>September Gulf water stays warm through the month</li>
+  <li>Smaller crowds, same gorgeous beach — a locals' favorite weekend</li>
+  <li>Sleeps up to 10 — the whole family for one last trip</li>
+  <li>Direct booking saves 10% vs Airbnb and VRBO</li>
+</ul></div>""",
+    },
+    'thanksgiving': {
+        'name': 'Thanksgiving at the Beach',
+        'emoji': '🦃',
+        'timing': 'Send 3–4 weeks before Thanksgiving',
+        'subject': '🦃 A Beachside Thanksgiving — Grateful for Gulf Sunsets',
+        'headline': 'Thanksgiving at Coastal Haven',
+        'hero_img': IMG_HERO_SUNSET,
+        'hero_gradient': 'linear-gradient(180deg,rgba(80,30,5,.15) 0%,rgba(60,20,5,.72) 100%)',
+        'body_html': """<p class="greeting">What if Thanksgiving this year meant waking up to a Gulf Coast sunrise, sharing a meal in a fully equipped kitchen with the ocean as your backdrop, and spending the long weekend somewhere that feels like a world away from the everyday? Coastal Haven makes it easy.</p>
+<div class="info-box info-box-sand"><h3>🌅 Thanksgiving on the Gulf</h3><ul>
+  <li>Full kitchen — plenty of space for a real Thanksgiving meal</li>
+  <li>3 bedrooms for the whole family, plus a pull-out for extra guests</li>
+  <li>November Gulf sunsets are some of the most spectacular of the year</li>
+  <li>Quieter beaches, peaceful mornings, and warm fall light</li>
+</ul></div>""",
+    },
+    'rebooking': {
+        'name': 'Come Back — Re-Booking',
+        'emoji': '🌅',
+        'timing': 'Send to past guests anytime',
+        'subject': '🌅 We Miss You at Coastal Haven — Come Back to the Beach',
+        'headline': "It's Been a While Since Your Last Beach Trip",
+        'hero_img': IMG_HERO_REVIEW,
+        'hero_gradient': 'linear-gradient(180deg,rgba(80,40,5,.12) 0%,rgba(50,20,5,.68) 100%)',
+        'body_html': """<p class="greeting">It feels like it's been too long since your last Gulf Coast morning. The 14th-floor balcony is still here, the Gulf is still beautiful, and there's something about coming back to a place where you've made good memories that feels a little like coming home.</p>
+<div class="info-box info-box-teal"><h3>🏖️ Welcome Back Perks</h3><ul>
+  <li>Use code <strong>RETURN10</strong> for a 10% returning-guest discount</li>
+  <li>Book direct — no Airbnb or VRBO fees</li>
+  <li>Same condo, same views, same easy beach access you remember</li>
+</ul></div>
+<div class="wave-bg" style="border-radius:16px;overflow:hidden;margin:0 0 28px"><div class="wave-bg-inner">
+  <div style="text-align:center;font-size:14px;color:#2a4a4e;font-style:italic">"The ocean is calling. And this time, you should answer it."</div>
+</div></div>""",
+    },
+    'summer_promo': {
+        'name': 'Summer — Book Early & Save',
+        'emoji': '🏖️',
+        'timing': 'Send January – March for summer bookings',
+        'subject': '🏖️ Summer on the Gulf — Book Early for the Best Dates',
+        'headline': 'Your Gulf Coast Summer Starts Here',
+        'hero_img': IMG_HERO_TEAL,
+        'hero_gradient': 'linear-gradient(180deg,rgba(5,30,60,.12) 0%,rgba(5,25,50,.72) 100%)',
+        'body_html': """<p class="greeting">Summer on the Alabama Gulf Coast is everything you want it to be — sugar-white sand, emerald water, long warm evenings and the kind of slow pace that reminds you why vacation matters. Coastal Haven's summer dates are starting to book, and the best weeks go first.</p>
+<div class="info-box info-box-teal"><h3>☀️ Why Book Now</h3><ul>
+  <li>Peak summer weeks (July 4th, Memorial Day) sell out months ahead</li>
+  <li>Book direct and save 10% vs Airbnb or VRBO — no service fees</li>
+  <li>Use code <strong>RETURN10</strong> as a returning guest for extra savings</li>
+  <li>Instant booking — confirm your dates today</li>
+</ul></div>""",
+    },
+}
+
+
+def build_campaign_email_html(campaign: dict, guest_name: str) -> str:
+    """Render a full HTML email from a campaign dict."""
+    first = (guest_name or 'Valued Guest').split()[0]
+    tpl_key = campaign.get('template_key', 'custom')
+    tpl = HOLIDAY_TEMPLATES.get(tpl_key, {})
+    hero_img = tpl.get('hero_img', IMG_HERO_TEAL)
+    hero_gradient = tpl.get('hero_gradient', f'linear-gradient(160deg,rgba(5,30,40,.12) 0%,{_C_OCEAN}cc 100%)')
+    headline = campaign.get('headline') or tpl.get('headline', PROPERTY_NAME)
+    body_html = campaign.get('body_html', '')
+    cta_text = campaign.get('cta_text') or 'Book Now →'
+    cta_url  = campaign.get('cta_url')  or f'{PROPERTY_URL}/book'
+    body = f"""
+<p class="greeting">Hi {first},</p>
+{body_html}
+<div class="cta"><a class="cta-btn" href="{cta_url}">{cta_text}</a></div>
+<p style="text-align:center;font-size:12px;color:#8aacb4;margin-top:20px;line-height:1.7">
+  You're receiving this because you've stayed at or inquired about Coastal Haven.<br>Reply to unsubscribe.
+</p>"""
+    return _shell(hero_img, hero_gradient, headline, PROPERTY_NAME,
+        'Orange Beach, AL &nbsp;·&nbsp; Gulf-front &nbsp;·&nbsp; 14th Floor', body)
+
+
+def send_campaign_to_guest(campaign: dict, to_email: str, guest_name: str) -> bool:
+    if not to_email:
+        return False
+    try:
+        html = build_campaign_email_html(campaign, guest_name)
+        subject = campaign.get('subject', f'A Message from {PROPERTY_NAME}')
+        return _send(to_email, subject, html)
+    except Exception as e:
+        log.error('Campaign send failed %s: %s', to_email, e)
+        return False
+
+
+def send_approval_email(campaign: dict, audience_count: int, approve_url: str, admin_email: str) -> bool:
+    """Send the admin an approval-request email with campaign preview and approve button."""
+    if not admin_email:
+        return False
+    name = campaign.get('name', 'Campaign')
+    subject_line = campaign.get('subject', '')
+    audience_label = {'all_guests': 'All guests with email addresses',
+                      'past_guests': 'Past guests only',
+                      'future_guests': 'Upcoming / future guests'}.get(campaign.get('audience',''), campaign.get('audience',''))
+    year = datetime.now().year
+    preview_html = build_campaign_email_html(campaign, 'Sample Guest')
+
+    body = f"""
+<p class="greeting" style="font-size:17px;font-weight:700;color:#0a4f5e">Review &amp; Approve Campaign: <em>{name}</em></p>
+<p class="greeting">A bulk email campaign is waiting for your approval before it goes out. Review the details below, then click <strong>Approve &amp; Send</strong> at the bottom if everything looks good.</p>
+
+<div class="ref-box">
+  <div class="ref-label">Campaign</div>
+  <div class="ref-number" style="font-size:20px">{name}</div>
+</div>
+
+<table class="detail-table" style="margin:0 0 28px">
+  <tr class="detail-row"><td>Subject line</td><td>{subject_line}</td></tr>
+  <tr class="detail-row"><td>Audience</td><td>{audience_label}</td></tr>
+  <tr class="detail-row"><td>Recipients</td><td><strong>{audience_count} guests</strong></td></tr>
+  <tr class="detail-row"><td>Template</td><td>{campaign.get('template_key','custom').replace('_',' ').title()}</td></tr>
+</table>
+
+<div class="info-box info-box-sand"><h3>⚠️ This action is irreversible</h3><ul>
+  <li>Clicking Approve below will immediately send to all {audience_count} recipients</li>
+  <li>If you don't want to send, simply ignore this email — nothing will happen</li>
+  <li>The approve link expires after one use</li>
+</ul></div>
+
+<div style="margin:28px 0;padding:20px;border:2px dashed #c8e8f0;border-radius:14px">
+  <div style="font-size:11px;font-weight:800;letter-spacing:2px;color:#0a4f5e;text-transform:uppercase;margin-bottom:14px">📧 Email Preview (what your guests will see)</div>
+  <div style="max-height:400px;overflow:hidden;border-radius:10px;border:1px solid #c8e4ec;position:relative">
+    <div style="transform:scale(0.65);transform-origin:top left;width:154%;pointer-events:none">
+      {preview_html}
+    </div>
+    <div style="position:absolute;bottom:0;left:0;right:0;height:60px;background:linear-gradient(transparent,#fff)"></div>
+  </div>
+</div>
+
+<div class="cta" style="margin:32px 0 16px">
+  <a class="cta-btn" href="{approve_url}" style="background:linear-gradient(135deg,#28704e 0%,#1a8a5a 100%);font-size:16px;padding:20px 56px">
+    ✅ Approve &amp; Send to {audience_count} Guests
+  </a>
+</div>
+<p style="text-align:center;font-size:12px;color:#8aacb4;line-height:1.7">
+  This email was sent because you requested an approval for a marketing campaign.<br>
+  If you did not request this, ignore it — no emails will be sent.
+</p>"""
+
+    html = _shell(IMG_HERO_TEAL,
+        f'linear-gradient(160deg,rgba(5,30,40,.12) 0%,{_C_OCEAN}cc 100%)',
+        f'Campaign Approval Required', PROPERTY_NAME,
+        f'Review and approve before sending to {audience_count} guests',
+        body)
+    try:
+        return _send(admin_email, f'[Action Required] Approve Campaign: {name}', html)
+    except Exception as e:
+        log.error('Approval email failed: %s', e)
+        return False
