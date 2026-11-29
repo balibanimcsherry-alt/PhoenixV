@@ -1434,7 +1434,7 @@ def build_campaign_email_html(campaign: dict, guest_name: str) -> str:
     headline = campaign.get('headline') or tpl.get('headline', PROPERTY_NAME)
     body_html = campaign.get('body_html', '')
     cta_text = campaign.get('cta_text') or 'Book Now →'
-    cta_url  = campaign.get('cta_url')  or f'{PROPERTY_URL}/book'
+    cta_url  = campaign.get('cta_url')  or PROPERTY_URL
     body = f"""
 <p class="greeting">Hi {first},</p>
 {body_html}
