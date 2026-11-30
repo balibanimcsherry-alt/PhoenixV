@@ -1572,18 +1572,6 @@ _GC_THEMES: dict[str, dict] = {
     'fourth_july': {'emoji':'🎆','label':'4th of July',          'bg1':'#c0392b','bg2':'#1a3a7a','tc':'#ffffff','stripe':'#c0392b,#ffffff,#1a3a7a'},
     'new_year':    {'emoji':'🥂','label':"New Year's",           'bg1':'#1a1a2e','bg2':'#16213e','tc':'#f1c40f','stripe':'#1a1a2e,#f1c40f,#1a1a2e'},
     'st_patricks': {'emoji':'🍀','label':"St. Patrick's Day",    'bg1':'#27ae60','bg2':'#1a5e3a','tc':'#ffffff','stripe':'#27ae60,#f1c40f,#27ae60'},
-    'mickey':      {'emoji':'🐭','label':'Mickey Mouse',         'bg1':'#c0392b','bg2':'#1a1a1a','tc':'#f1c40f','stripe':'#c0392b,#f1c40f,#1a1a1a'},
-    'minnie':      {'emoji':'🎀','label':'Minnie Mouse',         'bg1':'#ff4081','bg2':'#c62828','tc':'#ffffff','stripe':'#ff4081,#ffffff,#c62828'},
-    'stitch':      {'emoji':'💙','label':'Stitch',               'bg1':'#1a5276','bg2':'#2980b9','tc':'#5dd9ea','stripe':'#1a5276,#5dd9ea,#2980b9'},
-    'frozen':      {'emoji':'❄️','label':'Frozen / Elsa',        'bg1':'#1a8ccb','bg2':'#005070','tc':'#e0f7fa','stripe':'#1a8ccb,#e0f7fa,#005070'},
-    'moana':       {'emoji':'🌺','label':'Moana',                'bg1':'#00a8c8','bg2':'#e67e22','tc':'#ffffff','stripe':'#00a8c8,#f1c40f,#e67e22'},
-    'nemo':        {'emoji':'🐠','label':'Finding Nemo',         'bg1':'#e67e22','bg2':'#1a5276','tc':'#ffffff','stripe':'#e67e22,#f1c40f,#1a5276'},
-    'simba':       {'emoji':'🦁','label':'The Lion King',        'bg1':'#e67e22','bg2':'#8a4000','tc':'#f1c40f','stripe':'#e67e22,#f1c40f,#8a4000'},
-    'ariel':       {'emoji':'🧜','label':'The Little Mermaid',   'bg1':'#00a8c8','bg2':'#9b59b6','tc':'#ffffff','stripe':'#00a8c8,#9b59b6,#5dd9ea'},
-    'pooh':        {'emoji':'🍯','label':'Winnie the Pooh',      'bg1':'#f1c40f','bg2':'#e67e22','tc':'#5a4000','stripe':'#f1c40f,#e67e22,#f1c40f'},
-    'tinkerbell':  {'emoji':'✨','label':'Tinkerbell',            'bg1':'#27ae60','bg2':'#1a3a0a','tc':'#f1c40f','stripe':'#27ae60,#f1c40f,#1a3a0a'},
-    'woody':       {'emoji':'🤠','label':'Toy Story',            'bg1':'#c0392b','bg2':'#1a3a7a','tc':'#f1c40f','stripe':'#c0392b,#f1c40f,#1a3a7a'},
-    'bambi':       {'emoji':'🦌','label':'Bambi',                'bg1':'#27ae60','bg2':'#8a6000','tc':'#ffffff','stripe':'#27ae60,#f1c40f,#8a6000'},
 }
 
 def _gc_theme(template: str) -> dict:

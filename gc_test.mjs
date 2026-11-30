@@ -39,7 +39,7 @@ const hasHolidays = btnTexts.some(t => t.includes('Holidays'));
 const hasDisney   = btnTexts.some(t => t.includes('Disney'));
 hasCoastal  ? pass('tab: Coastal')  : fail('tab: Coastal missing');
 hasHolidays ? pass('tab: Holidays') : fail('tab: Holidays missing');
-hasDisney   ? pass('tab: Disney')   : fail('tab: Disney missing');
+!hasDisney  ? pass('tab: Disney removed') : fail('tab: Disney still present — should be gone');
 
 // helper: get gradient tiles
 async function getGradientTiles(pg) {
@@ -103,23 +103,10 @@ if (xmasTile) {
   xSt.includes('scale(1.04)') ? pass('Christmas: selected state') : warn('Christmas: selection style', xSt.slice(0,80));
 }
 
-// ── 6. Disney tab ─────────────────────────────────────────────────────────
-console.log('\n── Template grid: Disney ────────────────────────────────────');
-for (const b of await page.$$('button')) {
-  if ((await b.innerText()).includes('Disney')) { await b.click(); break; }
-}
-await page.waitForTimeout(300);
-const disneyTiles = await getGradientTiles(page);
-info('Disney tiles', `${disneyTiles.length}`);
-disneyTiles.length >= 10 ? pass('Disney grid', `${disneyTiles.length} tiles`) : fail('Disney grid', `${disneyTiles.length} tiles`);
-
-const disneyLabels = await Promise.all(disneyTiles.map(b => b.innerText()));
-const disneyCheck = ['Mickey','Minnie','Stitch','Frozen','Moana','Nemo','Lion','Ariel','Pooh','Tinkerbell','Toy','Bambi'];
-let disneyFound = 0;
-for (const name of disneyCheck) {
-  if (disneyLabels.some(l => l.includes(name))) disneyFound++;
-}
-pass(`Disney characters`, `${disneyFound}/${disneyCheck.length} found: ${disneyLabels.map(l=>l.split('\n')[1]||l).join(', ')}`);
+// ── 6. Disney tab gone ────────────────────────────────────────────────────
+console.log('\n── Disney tab removed ───────────────────────────────────────');
+// Already verified above that Disney tab is not present — no Disney tiles to check
+pass('Disney category fully removed from template picker');
 
 // ── 7. Amount picker ──────────────────────────────────────────────────────
 console.log('\n── Amount picker ────────────────────────────────────────────');
@@ -267,7 +254,7 @@ for (const b of await mPage.$$('button')) {
   const t = await b.innerText();
   if (t.includes('Coastal') || t.includes('Holidays') || t.includes('Disney')) mTabCount++;
 }
-mTabCount >= 3 ? pass('Mobile: 3 category tabs visible') : fail('Mobile: category tabs missing', `only ${mTabCount}`);
+mTabCount >= 2 ? pass(`Mobile: ${mTabCount} category tabs visible`) : fail('Mobile: category tabs missing', `only ${mTabCount}`);
 
 // template tiles visible
 const mTiles = await getGradientTiles(mPage);

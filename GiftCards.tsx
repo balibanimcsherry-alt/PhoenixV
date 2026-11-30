@@ -8,7 +8,7 @@ import { api } from './api';
 
 type TemplateDef = {
   id: string; label: string; emoji: string;
-  cat: 'coastal' | 'holiday' | 'disney';
+  cat: 'coastal' | 'holiday';
   bg1: string; bg2: string; tc: string;
 };
 
@@ -29,26 +29,12 @@ const TEMPLATES: TemplateDef[] = [
   { id:'fourth_july',  label:'4th of July',            emoji:'🎆', cat:'holiday',  bg1:'#c0392b', bg2:'#1a3a7a', tc:'#ffffff' },
   { id:'new_year',     label:"New Year's",             emoji:'🥂', cat:'holiday',  bg1:'#1a1a2e', bg2:'#16213e', tc:'#f1c40f' },
   { id:'st_patricks',  label:"St. Patrick's Day",      emoji:'🍀', cat:'holiday',  bg1:'#27ae60', bg2:'#1a5e3a', tc:'#ffffff' },
-  // Disney
-  { id:'mickey',       label:'Mickey Mouse',           emoji:'🐭', cat:'disney',   bg1:'#c0392b', bg2:'#1a1a1a', tc:'#f1c40f' },
-  { id:'minnie',       label:'Minnie Mouse',           emoji:'🎀', cat:'disney',   bg1:'#ff4081', bg2:'#c62828', tc:'#ffffff' },
-  { id:'stitch',       label:'Stitch',                 emoji:'💙', cat:'disney',   bg1:'#1a5276', bg2:'#2980b9', tc:'#5dd9ea' },
-  { id:'frozen',       label:'Frozen / Elsa',          emoji:'❄️', cat:'disney',   bg1:'#1a8ccb', bg2:'#005070', tc:'#e0f7fa' },
-  { id:'moana',        label:'Moana',                  emoji:'🌺', cat:'disney',   bg1:'#00a8c8', bg2:'#e67e22', tc:'#ffffff' },
-  { id:'nemo',         label:'Finding Nemo',           emoji:'🐠', cat:'disney',   bg1:'#e67e22', bg2:'#1a5276', tc:'#ffffff' },
-  { id:'simba',        label:'The Lion King',          emoji:'🦁', cat:'disney',   bg1:'#e67e22', bg2:'#8a4000', tc:'#f1c40f' },
-  { id:'ariel',        label:'The Little Mermaid',     emoji:'🧜',  cat:'disney',   bg1:'#00a8c8', bg2:'#9b59b6', tc:'#ffffff' },
-  { id:'pooh',         label:'Winnie the Pooh',        emoji:'🍯', cat:'disney',   bg1:'#f1c40f', bg2:'#e67e22', tc:'#5a4000' },
-  { id:'tinkerbell',   label:'Tinkerbell',             emoji:'✨', cat:'disney',   bg1:'#27ae60', bg2:'#1a3a0a', tc:'#f1c40f' },
-  { id:'woody',        label:'Toy Story',              emoji:'🤠', cat:'disney',   bg1:'#c0392b', bg2:'#1a3a7a', tc:'#f1c40f' },
-  { id:'bambi',        label:'Bambi',                  emoji:'🦌', cat:'disney',   bg1:'#27ae60', bg2:'#8a6000', tc:'#ffffff' },
 ];
 
 const AMOUNTS = [100, 150, 200, 300, 500];
 const CATS = [
   { key: 'coastal', label: '🏖️ Coastal' },
   { key: 'holiday', label: '🎉 Holidays' },
-  { key: 'disney',  label: '✨ Disney'  },
 ] as const;
 
 function TemplateCard({ t, selected, onSelect }: { t: TemplateDef; selected: boolean; onSelect: () => void }) {
