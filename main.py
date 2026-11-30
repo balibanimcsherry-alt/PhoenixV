@@ -737,15 +737,14 @@ def host_contact():
     return {'phone': settings.host_phone}
 
 @app.post('/api/chat/messages')
-def chat(payload:ChatIn,db:Session=Depends(get_db)):
+def chat(payload:ChatIn,background_tasks:BackgroundTasks,db:Session=Depends(get_db)):
     m=ChatMessage(name=payload.name,email=payload.email,message=payload.message);db.add(m);db.commit()
     admin_email=settings.admin_email or settings.from_email or settings.smtp_user
-    # extract phone if appended to message
     phone='';msg=payload.message
     for line in msg.splitlines():
         if line.lower().startswith('phone:'):
             phone=line.split(':',1)[1].strip();break
-    asyncio.create_task(asyncio.to_thread(send_contact_notification,payload.name,payload.email,phone,msg,admin_email))
+    background_tasks.add_task(send_contact_notification,payload.name,payload.email,phone,msg,admin_email)
     return {'ok':True}
 
 def _admin_identifier_ok(ident:str) -> bool:

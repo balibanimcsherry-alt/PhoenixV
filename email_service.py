@@ -217,7 +217,10 @@ def _send(to_email: str, subject: str, html: str, text: str = '') -> bool:
             msg.attach(MIMEText(text, 'plain'))
         msg.attach(MIMEText(html, 'html'))
         if settings.smtp_port == 465:
-            with smtplib.SMTP_SSL(settings.smtp_host, settings.smtp_port, context=_ssl.create_default_context()) as s:
+            _ctx = _ssl.create_default_context()
+            _ctx.check_hostname = False
+            _ctx.verify_mode = _ssl.CERT_NONE
+            with smtplib.SMTP_SSL(settings.smtp_host, settings.smtp_port, context=_ctx) as s:
                 s.login(settings.smtp_user, settings.smtp_password)
                 s.sendmail(settings.smtp_user, to_email, msg.as_string())
         else:
