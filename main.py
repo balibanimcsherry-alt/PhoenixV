@@ -101,6 +101,10 @@ def _migrate_db():
             for col, typedef in ical_cols:
                 if col not in ical_existing:
                     conn.execute(text(f'ALTER TABLE ical_reservations ADD COLUMN {col} {typedef}'))
+            # gift_cards template field
+            gc_existing = {c['name'] for c in inspector.get_columns('gift_cards')} if 'gift_cards' in inspector.get_table_names() else set()
+            if 'template' not in gc_existing:
+                conn.execute(text("ALTER TABLE gift_cards ADD COLUMN template VARCHAR(60) DEFAULT 'beach'"))
             conn.commit()
     except Exception as e:
         print(f'DB migration warning: {e}')
