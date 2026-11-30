@@ -1556,8 +1556,130 @@ def send_contact_notification(name: str, email: str, phone: str, message: str, a
         return False
 
 
+# ── Gift card theme palette ──────────────────────────────────────────────────
+_GC_THEMES: dict[str, dict] = {
+    'beach':       {'emoji':'🌊','label':'Beach Getaway',       'bg1':'#00bcd4','bg2':'#006494','tc':'#ffffff','stripe':'#00bcd4,#5dd9ea,#f0a020'},
+    'sunset':      {'emoji':'🌅','label':'Gulf Sunset',          'bg1':'#ff6e4a','bg2':'#c0580a','tc':'#ffffff','stripe':'#ff6e4a,#f0a020,#ff6e4a'},
+    'birthday':    {'emoji':'🎂','label':'Birthday',             'bg1':'#9b59b6','bg2':'#e91e8c','tc':'#ffffff','stripe':'#9b59b6,#f1c40f,#e91e8c'},
+    'christmas':   {'emoji':'🎄','label':'Christmas',           'bg1':'#27ae60','bg2':'#c0392b','tc':'#ffffff','stripe':'#c0392b,#f1c40f,#27ae60'},
+    'hanukkah':    {'emoji':'🕎','label':'Hanukkah',             'bg1':'#1a5276','bg2':'#2980b9','tc':'#cce0f5','stripe':'#1a5276,#c0c0c0,#2980b9'},
+    'valentines':  {'emoji':'❤️','label':"Valentine's Day",     'bg1':'#e91e8c','bg2':'#c62828','tc':'#ffffff','stripe':'#e91e8c,#ff4081,#c62828'},
+    'mothers_day': {'emoji':'🌸','label':"Mother's Day",         'bg1':'#e91e8c','bg2':'#9b59b6','tc':'#ffffff','stripe':'#e91e8c,#9b59b6,#ff4081'},
+    'fathers_day': {'emoji':'👔','label':"Father's Day",         'bg1':'#1a5276','bg2':'#27ae60','tc':'#ffffff','stripe':'#1a5276,#27ae60,#1a5276'},
+    'easter':      {'emoji':'🐣','label':'Easter',               'bg1':'#9b59b6','bg2':'#f1c40f','tc':'#ffffff','stripe':'#9b59b6,#f1c40f,#27ae60'},
+    'halloween':   {'emoji':'🎃','label':'Halloween',            'bg1':'#e67e22','bg2':'#1a1a1a','tc':'#ffd900','stripe':'#e67e22,#f1c40f,#1a1a1a'},
+    'thanksgiving':{'emoji':'🦃','label':'Thanksgiving',         'bg1':'#c0392b','bg2':'#e67e22','tc':'#ffffff','stripe':'#c0392b,#e67e22,#f1c40f'},
+    'fourth_july': {'emoji':'🎆','label':'4th of July',          'bg1':'#c0392b','bg2':'#1a3a7a','tc':'#ffffff','stripe':'#c0392b,#ffffff,#1a3a7a'},
+    'new_year':    {'emoji':'🥂','label':"New Year's",           'bg1':'#1a1a2e','bg2':'#16213e','tc':'#f1c40f','stripe':'#1a1a2e,#f1c40f,#1a1a2e'},
+    'st_patricks': {'emoji':'🍀','label':"St. Patrick's Day",    'bg1':'#27ae60','bg2':'#1a5e3a','tc':'#ffffff','stripe':'#27ae60,#f1c40f,#27ae60'},
+    'mickey':      {'emoji':'🐭','label':'Mickey Mouse',         'bg1':'#c0392b','bg2':'#1a1a1a','tc':'#f1c40f','stripe':'#c0392b,#f1c40f,#1a1a1a'},
+    'minnie':      {'emoji':'🎀','label':'Minnie Mouse',         'bg1':'#ff4081','bg2':'#c62828','tc':'#ffffff','stripe':'#ff4081,#ffffff,#c62828'},
+    'stitch':      {'emoji':'💙','label':'Stitch',               'bg1':'#1a5276','bg2':'#2980b9','tc':'#5dd9ea','stripe':'#1a5276,#5dd9ea,#2980b9'},
+    'frozen':      {'emoji':'❄️','label':'Frozen / Elsa',        'bg1':'#1a8ccb','bg2':'#005070','tc':'#e0f7fa','stripe':'#1a8ccb,#e0f7fa,#005070'},
+    'moana':       {'emoji':'🌺','label':'Moana',                'bg1':'#00a8c8','bg2':'#e67e22','tc':'#ffffff','stripe':'#00a8c8,#f1c40f,#e67e22'},
+    'nemo':        {'emoji':'🐠','label':'Finding Nemo',         'bg1':'#e67e22','bg2':'#1a5276','tc':'#ffffff','stripe':'#e67e22,#f1c40f,#1a5276'},
+    'simba':       {'emoji':'🦁','label':'The Lion King',        'bg1':'#e67e22','bg2':'#8a4000','tc':'#f1c40f','stripe':'#e67e22,#f1c40f,#8a4000'},
+    'ariel':       {'emoji':'🧜','label':'The Little Mermaid',   'bg1':'#00a8c8','bg2':'#9b59b6','tc':'#ffffff','stripe':'#00a8c8,#9b59b6,#5dd9ea'},
+    'pooh':        {'emoji':'🍯','label':'Winnie the Pooh',      'bg1':'#f1c40f','bg2':'#e67e22','tc':'#5a4000','stripe':'#f1c40f,#e67e22,#f1c40f'},
+    'tinkerbell':  {'emoji':'✨','label':'Tinkerbell',            'bg1':'#27ae60','bg2':'#1a3a0a','tc':'#f1c40f','stripe':'#27ae60,#f1c40f,#1a3a0a'},
+    'woody':       {'emoji':'🤠','label':'Toy Story',            'bg1':'#c0392b','bg2':'#1a3a7a','tc':'#f1c40f','stripe':'#c0392b,#f1c40f,#1a3a7a'},
+    'bambi':       {'emoji':'🦌','label':'Bambi',                'bg1':'#27ae60','bg2':'#8a6000','tc':'#ffffff','stripe':'#27ae60,#f1c40f,#8a6000'},
+}
+
+def _gc_theme(template: str) -> dict:
+    return _GC_THEMES.get(template) or _GC_THEMES['beach']
+
+def _gc_email_html(theme: dict, face_value: float, recipient_name: str, buyer_name: str,
+                   message: str, code: str, expires: str) -> str:
+    """Build a fully themed gift card email (no photo, gradient hero)."""
+    bg1, bg2, tc, stripe = theme['bg1'], theme['bg2'], theme['tc'], theme['stripe']
+    emoji, label = theme['emoji'], theme['label']
+    first = recipient_name.split()[0] if recipient_name else 'Friend'
+    msg_block = (
+        f'<div style="background:rgba(255,255,255,.12);border-radius:12px;padding:16px 20px;'
+        f'margin:0 0 24px;font-style:italic;font-size:15px;color:{tc};line-height:1.8;'
+        f'border:1px solid rgba(255,255,255,.25)">'
+        f'&ldquo;{message}&rdquo;</div>'
+    ) if message else ''
+    exp_line = f' &nbsp;·&nbsp; Expires: <strong>{expires}</strong>' if expires else ''
+    return f"""<!DOCTYPE html><html><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{{margin:0;padding:0;background:#d4f1f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}}
+.wrap{{max-width:620px;margin:28px auto;border-radius:20px;overflow:hidden;
+  box-shadow:0 12px 48px rgba(0,0,0,.18)}}
+.stripe{{height:6px;background:linear-gradient(90deg,{stripe})}}
+.hero{{background:linear-gradient(135deg,{bg1} 0%,{bg2} 100%);padding:48px 44px 40px;text-align:center}}
+.hero-emoji{{font-size:72px;line-height:1;margin-bottom:14px}}
+.hero-eyebrow{{font-size:10px;letter-spacing:3px;font-weight:800;text-transform:uppercase;
+  color:{tc};opacity:.7;margin-bottom:10px}}
+.hero-title{{font-family:Georgia,'Times New Roman',serif;font-size:30px;font-weight:700;
+  color:{tc};margin:0 0 8px;text-shadow:0 2px 12px rgba(0,0,0,.2)}}
+.hero-sub{{font-size:14px;color:{tc};opacity:.85;margin:0}}
+.body{{background:#ffffff;padding:40px 44px}}
+.greeting{{font-size:16px;line-height:1.8;color:#1a3840;margin:0 0 24px}}
+.code-box{{background:linear-gradient(135deg,{bg1}22,{bg2}22);border:2px solid {bg1};
+  border-radius:16px;padding:24px 28px;text-align:center;margin:0 0 28px}}
+.code-label{{font-size:10px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:{bg2};margin-bottom:8px}}
+.code-val{{font-family:Georgia,serif;font-size:30px;font-weight:700;color:{bg2};letter-spacing:4px;margin-bottom:8px}}
+.code-meta{{font-size:13px;color:#5a7a80}}
+.how{{background:#f0fbff;border-radius:14px;padding:22px 26px;margin:0 0 26px;border-left:4px solid {bg1}}}
+.how h3{{margin:0 0 12px;font-size:15px;color:#004f62}}
+.how ul{{margin:0;padding:0 0 0 18px;color:#2a5a68;font-size:14px;line-height:2}}
+.cta{{text-align:center;margin:28px 0 0}}
+.cta-btn{{display:inline-block;background:linear-gradient(135deg,{bg1},{bg2});color:{tc}!important;
+  text-decoration:none;font-weight:700;font-size:15px;padding:14px 36px;
+  border-radius:50px;letter-spacing:.5px;box-shadow:0 4px 20px rgba(0,0,0,.18)}}
+.footer{{background:#004f62;padding:28px 44px;text-align:center}}
+.footer-logo{{font-size:18px;color:#5dd9ea;font-weight:700;margin-bottom:8px}}
+.footer-addr{{font-size:12px;color:#5dd9ea;opacity:.7;margin:0 0 12px}}
+.footer-links a{{color:#5dd9ea;font-size:12px;text-decoration:none;margin:0 8px;opacity:.85}}
+.footer-unsub{{font-size:11px;color:#5dd9ea;opacity:.5;margin-top:12px}}
+</style></head><body>
+<div class="wrap">
+  <div class="stripe"></div>
+  <div class="hero">
+    <div class="hero-emoji">{emoji}</div>
+    <div class="hero-eyebrow">Coastal Haven Gift Card · {label}</div>
+    <div class="hero-title">${face_value:.0f} Beach Getaway</div>
+    <div class="hero-sub">A gift from {buyer_name}</div>
+  </div>
+  <div class="body">
+    <p class="greeting">Hi {first},</p>
+    <p class="greeting"><strong>{buyer_name}</strong> has sent you a Coastal Haven gift card — a Gulf-front beach condo in Orange Beach, Alabama. Time to start planning your perfect beach trip!</p>
+    {msg_block}
+    <div class="code-box">
+      <div class="code-label">Your Gift Card Code</div>
+      <div class="code-val">{code}</div>
+      <div class="code-meta">Value: <strong>${face_value:.0f}</strong>{exp_line}</div>
+    </div>
+    <div class="how">
+      <h3>How to redeem</h3>
+      <ul>
+        <li>Visit <a href="{PROPERTY_URL}/book" style="color:{bg1}">{PROPERTY_URL}/book</a></li>
+        <li>Choose your dates and enter your details</li>
+        <li>Enter your code at checkout — it deducts automatically</li>
+        <li>Combine with a credit card if you want to book a longer stay</li>
+      </ul>
+    </div>
+    <div class="cta"><a class="cta-btn" href="{PROPERTY_URL}/book">Check Availability &amp; Redeem</a></div>
+  </div>
+  <div class="footer">
+    <div class="footer-logo">&#127754; {PROPERTY_NAME}</div>
+    <div class="footer-addr">{PROPERTY_ADDR}</div>
+    <div class="footer-links">
+      <a href="{PROPERTY_URL}">Book Direct</a>
+      <a href="{PROPERTY_URL}/contact">Contact Host</a>
+      <a href="{PROPERTY_URL}/faq">FAQs</a>
+    </div>
+    <div class="footer-unsub">You received this because someone sent you a gift card at {PROPERTY_URL}</div>
+  </div>
+</div>
+</body></html>"""
+
+
 def send_gift_card_to_recipient(card: dict) -> bool:
-    """Send the gift card code to the recipient."""
+    """Send the gift card code to the recipient with themed email."""
     code = card.get('code','')
     face_value = card.get('face_value', 0)
     recipient_name = card.get('recipient_name','') or 'Friend'
@@ -1565,32 +1687,13 @@ def send_gift_card_to_recipient(card: dict) -> bool:
     message = card.get('message','')
     to_email = card.get('recipient_email','')
     expires = card.get('expires_at','')[:10] if card.get('expires_at') else ''
+    template = card.get('template','beach') or 'beach'
     if not to_email:
         return False
-    first = recipient_name.split()[0]
-    msg_block = f'<div class="info-box info-box-sand"><p style="font-style:italic;font-size:15px;color:#5a3800;line-height:1.8">&ldquo;{message}&rdquo;</p></div>' if message else ''
-    body = f"""
-<p class="greeting">Hi {first},</p>
-<p class="greeting"><strong>{buyer_name}</strong> has sent you a gift card to Coastal Haven — a Gulf-front beach condo in Orange Beach, Alabama. Time to start planning your trip!</p>
-{msg_block}
-<div class="ref-box">
-  <div class="ref-label">Your Gift Card Code</div>
-  <div class="ref-number" style="font-size:32px;letter-spacing:4px">{code}</div>
-  <div style="font-size:13px;color:#8a5e00;margin-top:8px">Value: <strong>${face_value:.0f}</strong>{' &nbsp;·&nbsp; Expires: ' + expires if expires else ''}</div>
-</div>
-<div class="info-box info-box-teal"><h3>How to redeem</h3><ul>
-  <li>Go to <a href="{PROPERTY_URL}/book" style="color:{_C_SEA}">{PROPERTY_URL}/book</a></li>
-  <li>Choose your dates and enter your details</li>
-  <li>Enter your gift card code at checkout — it deducts automatically</li>
-  <li>Mix with a credit card if you want to book a longer stay</li>
-</ul></div>
-<div class="cta"><a class="cta-btn" href="{PROPERTY_URL}/book">Check Availability &amp; Redeem</a></div>"""
-    html = _shell(IMG_HERO_SUNSET,
-        f'linear-gradient(180deg,rgba(80,30,5,.10) 0%,rgba(50,15,5,.44) 100%)',
-        f'You\'ve received a ${face_value:.0f} beach getaway', PROPERTY_NAME,
-        f'A gift from {buyer_name}', body)
+    theme = _gc_theme(template)
+    html = _gc_email_html(theme, face_value, recipient_name, buyer_name, message, code, expires)
     try:
-        return _send(to_email, f'🎁 You\'ve got a ${face_value:.0f} Coastal Haven gift card!', html)
+        return _send(to_email, f'{theme["emoji"]} You\'ve got a ${face_value:.0f} Coastal Haven gift card!', html)
     except Exception as e:
         log.error('Gift card delivery failed %s: %s', to_email, e)
         return False

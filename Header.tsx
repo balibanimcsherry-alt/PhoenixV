@@ -13,7 +13,7 @@ export default function Header(){
       <a href="/#guide" onClick={()=>setOpen(false)}>Local Guide</a>
       <a href="/#reviews" onClick={()=>setOpen(false)}>Reviews</a>
       <Link to="/games" onClick={()=>setOpen(false)}>Games</Link>
-      <Link to="/flights" onClick={()=>setOpen(false)}>Flights</Link>
+      <Link to="/gift-cards" onClick={()=>setOpen(false)}>Gift Cards</Link>
       <Link to="/book" className="btn btn-small" onClick={()=>setOpen(false)}>Check Availability</Link>
     </nav>
     <button className="menu" onClick={()=>setOpen(!open)} aria-label="Menu">{open?<X/>:<Menu/>}</button>

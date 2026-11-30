@@ -787,7 +787,7 @@ def _gen_gc_code() -> str:
     return 'BEACH-' + ''.join(secrets.choice(chars) for _ in range(4)) + '-' + ''.join(secrets.choice(chars) for _ in range(4))
 
 def _gc_to_dict(gc: GiftCard) -> dict:
-    return {'id':gc.id,'code':gc.code,'face_value':gc.face_value,'balance':gc.balance,'buyer_name':gc.buyer_name,'buyer_email':gc.buyer_email,'recipient_name':gc.recipient_name,'recipient_email':gc.recipient_email,'message':gc.message,'status':gc.status,'created_at':gc.created_at.isoformat(),'expires_at':gc.expires_at.isoformat()}
+    return {'id':gc.id,'code':gc.code,'face_value':gc.face_value,'balance':gc.balance,'buyer_name':gc.buyer_name,'buyer_email':gc.buyer_email,'recipient_name':gc.recipient_name,'recipient_email':gc.recipient_email,'message':gc.message,'status':gc.status,'template':getattr(gc,'template','beach') or 'beach','created_at':gc.created_at.isoformat(),'expires_at':gc.expires_at.isoformat()}
 
 @app.get('/api/gift-card/validate')
 def gift_card_validate(code:str='',db:Session=Depends(get_db)):
@@ -809,7 +809,7 @@ async def gift_card_purchase(payload:GiftCardPurchaseIn,db:Session=Depends(get_d
     code = _gen_gc_code()
     while db.query(GiftCard).filter(GiftCard.code==code).first():
         code = _gen_gc_code()
-    gc = GiftCard(code=code,face_value=payload.face_value,balance=payload.face_value,buyer_name=payload.buyer_name,buyer_email=payload.buyer_email,recipient_name=payload.recipient_name,recipient_email=payload.recipient_email,message=payload.message,status='pending')
+    gc = GiftCard(code=code,face_value=payload.face_value,balance=payload.face_value,buyer_name=payload.buyer_name,buyer_email=payload.buyer_email,recipient_name=payload.recipient_name,recipient_email=payload.recipient_email,message=payload.message,status='pending',template=payload.template or 'beach')
     db.add(gc); db.commit(); db.refresh(gc)
     stripe.api_key = settings.active_stripe_secret_key
     success_url = f'{settings.stripe_success_url.rsplit("/book",1)[0]}/gift-cards?success=1&gc_id={gc.id}'
@@ -835,7 +835,7 @@ def gc_admin_create(payload:GiftCardPurchaseIn,db:Session=Depends(get_db),backgr
     code = _gen_gc_code()
     while db.query(GiftCard).filter(GiftCard.code==code).first():
         code = _gen_gc_code()
-    gc = GiftCard(code=code,face_value=payload.face_value,balance=payload.face_value,buyer_name=payload.buyer_name,buyer_email=payload.buyer_email,recipient_name=payload.recipient_name,recipient_email=payload.recipient_email,message=payload.message,status='active')
+    gc = GiftCard(code=code,face_value=payload.face_value,balance=payload.face_value,buyer_name=payload.buyer_name,buyer_email=payload.buyer_email,recipient_name=payload.recipient_name,recipient_email=payload.recipient_email,message=payload.message,status='active',template=payload.template or 'beach')
     db.add(gc); db.commit(); db.refresh(gc)
     card_dict = _gc_to_dict(gc)
     if gc.recipient_email:
