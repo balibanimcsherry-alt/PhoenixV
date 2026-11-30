@@ -1554,3 +1554,79 @@ def send_contact_notification(name: str, email: str, phone: str, message: str, a
     except Exception as e:
         log.error('Contact notification failed: %s', e)
         return False
+
+
+def send_gift_card_to_recipient(card: dict) -> bool:
+    """Send the gift card code to the recipient."""
+    code = card.get('code','')
+    face_value = card.get('face_value', 0)
+    recipient_name = card.get('recipient_name','') or 'Friend'
+    buyer_name = card.get('buyer_name','') or 'Someone special'
+    message = card.get('message','')
+    to_email = card.get('recipient_email','')
+    expires = card.get('expires_at','')[:10] if card.get('expires_at') else ''
+    if not to_email:
+        return False
+    first = recipient_name.split()[0]
+    msg_block = f'<div class="info-box info-box-sand"><p style="font-style:italic;font-size:15px;color:#5a3800;line-height:1.8">&ldquo;{message}&rdquo;</p></div>' if message else ''
+    body = f"""
+<p class="greeting">Hi {first},</p>
+<p class="greeting"><strong>{buyer_name}</strong> has sent you a gift card to Coastal Haven — a Gulf-front beach condo in Orange Beach, Alabama. Time to start planning your trip!</p>
+{msg_block}
+<div class="ref-box">
+  <div class="ref-label">Your Gift Card Code</div>
+  <div class="ref-number" style="font-size:32px;letter-spacing:4px">{code}</div>
+  <div style="font-size:13px;color:#8a5e00;margin-top:8px">Value: <strong>${face_value:.0f}</strong>{' &nbsp;·&nbsp; Expires: ' + expires if expires else ''}</div>
+</div>
+<div class="info-box info-box-teal"><h3>How to redeem</h3><ul>
+  <li>Go to <a href="{PROPERTY_URL}/book" style="color:{_C_SEA}">{PROPERTY_URL}/book</a></li>
+  <li>Choose your dates and enter your details</li>
+  <li>Enter your gift card code at checkout — it deducts automatically</li>
+  <li>Mix with a credit card if you want to book a longer stay</li>
+</ul></div>
+<div class="cta"><a class="cta-btn" href="{PROPERTY_URL}/book">Check Availability &amp; Redeem</a></div>"""
+    html = _shell(IMG_HERO_SUNSET,
+        f'linear-gradient(180deg,rgba(80,30,5,.10) 0%,rgba(50,15,5,.44) 100%)',
+        f'You\'ve received a ${face_value:.0f} beach getaway', PROPERTY_NAME,
+        f'A gift from {buyer_name}', body)
+    try:
+        return _send(to_email, f'🎁 You\'ve got a ${face_value:.0f} Coastal Haven gift card!', html)
+    except Exception as e:
+        log.error('Gift card delivery failed %s: %s', to_email, e)
+        return False
+
+
+def send_gift_card_confirmation(card: dict) -> bool:
+    """Confirm gift card purchase to the buyer."""
+    code = card.get('code','')
+    face_value = card.get('face_value', 0)
+    buyer_name = card.get('buyer_name','') or 'Guest'
+    recipient_name = card.get('recipient_name','')
+    recipient_email = card.get('recipient_email','')
+    to_email = card.get('buyer_email','')
+    if not to_email:
+        return False
+    first = buyer_name.split()[0]
+    body = f"""
+<p class="greeting">Hi {first},</p>
+<p class="greeting">Your gift card has been sent to <strong>{recipient_name}</strong> ({recipient_email}). What a thoughtful way to give someone a Gulf Coast getaway!</p>
+<div class="ref-box">
+  <div class="ref-label">Gift Card Sent</div>
+  <div class="ref-number" style="font-size:28px">{recipient_name}</div>
+  <div style="font-size:13px;color:#8a5e00;margin-top:8px">Code: <strong>{code}</strong> &nbsp;·&nbsp; Value: <strong>${face_value:.0f}</strong></div>
+</div>
+<div class="info-box info-box-teal"><h3>What happens next</h3><ul>
+  <li>{recipient_name} received an email with their unique code and redemption instructions</li>
+  <li>The code is valid for 1 year from today</li>
+  <li>They can use it at checkout on {PROPERTY_URL}/book</li>
+</ul></div>
+<div class="cta"><a class="cta-btn" href="{PROPERTY_URL}/gift-cards">Send Another Gift Card</a></div>"""
+    html = _shell(IMG_HERO_SUNSET,
+        f'linear-gradient(180deg,rgba(80,30,5,.10) 0%,rgba(50,15,5,.44) 100%)',
+        f'Gift card sent to {recipient_name}!', PROPERTY_NAME,
+        f'${face_value:.0f} beach getaway on its way', body)
+    try:
+        return _send(to_email, f'Your Coastal Haven gift card has been sent!', html)
+    except Exception as e:
+        log.error('Gift card confirmation failed %s: %s', to_email, e)
+        return False

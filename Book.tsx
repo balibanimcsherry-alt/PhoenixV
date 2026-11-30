@@ -246,6 +246,12 @@ export default function Book() {
   const [quote, setQuote] = useState<Quote | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [gcCode, setGcCode] = useState('');
+  const [gcApplied, setGcApplied] = useState(0);
+  const [gcBalance, setGcBalance] = useState(0);
+  const [gcLoading, setGcLoading] = useState(false);
+  const [gcErr, setGcErr] = useState('');
+  const [gcValid, setGcValid] = useState(false);
 
   const nights = useMemo(() =>
     checkin && checkout ? differenceInCalendarDays(new Date(checkout), new Date(checkin)) : 0,
@@ -263,6 +269,21 @@ export default function Book() {
 
   useEffect(() => { if (nights > 0) getQuote(); }, []);
 
+  const applyGiftCard = async () => {
+    if (!gcCode.trim()) return;
+    setGcLoading(true); setGcErr(''); setGcValid(false); setGcApplied(0);
+    try {
+      const r = await api<{ valid: boolean; balance: number; message?: string }>(`/api/gift-card/validate?code=${encodeURIComponent(gcCode.trim().toUpperCase())}`);
+      if (!r.valid) { setGcErr(r.message || 'Invalid or expired gift card.'); return; }
+      setGcBalance(r.balance);
+      setGcApplied(quote ? Math.min(r.balance, quote.total) : r.balance);
+      setGcValid(true);
+    } catch (e: any) { setGcErr(e?.message || 'Could not validate gift card.'); }
+    finally { setGcLoading(false); }
+  };
+
+  const removeGiftCard = () => { setGcCode(''); setGcApplied(0); setGcBalance(0); setGcValid(false); setGcErr(''); };
+
   const checkoutNow = async () => {
     if (!quote) return;
     if (!guestName.trim()) { alert('Please enter your full name.'); return; }
@@ -274,7 +295,7 @@ export default function Book() {
     try {
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
       if (customerToken) headers['Authorization'] = `Bearer ${customerToken}`;
-      const r = await api<{ url?: string; status?: string; token?: string }>('/api/booking/checkout', {
+      const r = await api<{ url?: string; status?: string; booking_id?: number; token?: string }>('/api/booking/checkout', {
         method: 'POST',
         headers,
         body: JSON.stringify({
@@ -282,11 +303,13 @@ export default function Book() {
           guest_name: guestName, email, phone, address,
           create_account: createAccount && !customerToken,
           password: createAccount && !customerToken ? newPassword : undefined,
+          gift_card_code: gcValid ? gcCode.trim().toUpperCase() : undefined,
         }),
       });
       if (r.token) { localStorage.setItem('customerToken', r.token); setCustomerToken(r.token); }
-      if (r.url) location.href = r.url;
-      else alert('Your booking request has been sent for approval.');
+      if (r.url) { location.href = r.url; return; }
+      if (r.status === 'confirmed' && r.booking_id) { location.href = `/book?success=1&booking_id=${r.booking_id}`; return; }
+      alert('Your booking request has been sent for approval.');
     } catch (e: any) { alert(e?.message || 'Checkout failed. Please try again or contact us.'); }
   };
 
@@ -379,6 +402,37 @@ export default function Book() {
               )}
             </>}
             {customer && <p style={{ fontSize: 12, color: '#28704e', margin: '8px 0 0' }}>✓ Signed in as {customer.email}</p>}
+
+            <div className="conf-divider" style={{ margin: '14px 0' }} />
+            <div style={{ marginBottom: 4 }}>
+              <strong style={{ fontSize: 14 }}>Have a gift card?</strong>
+              <span style={{ fontSize: 12, color: 'var(--muted)', marginLeft: 6 }}>Apply it to your booking</span>
+            </div>
+            {!gcValid ? (
+              <div style={{ display: 'flex', gap: 8 }}>
+                <input
+                  type="text"
+                  placeholder="BEACH-XXXX-XXXX"
+                  value={gcCode}
+                  onChange={e => setGcCode(e.target.value.toUpperCase())}
+                  style={{ flex: 1, fontFamily: 'monospace', letterSpacing: 1 }}
+                  onKeyDown={e => e.key === 'Enter' && applyGiftCard()}
+                />
+                <button className="btn" type="button" onClick={applyGiftCard} disabled={gcLoading || !gcCode.trim()} style={{ whiteSpace: 'nowrap' }}>
+                  {gcLoading ? '…' : 'Apply'}
+                </button>
+              </div>
+            ) : (
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#d6f5e3', borderRadius: 8, padding: '10px 14px' }}>
+                <div>
+                  <span style={{ fontWeight: 700, color: '#28704e' }}>✓ Gift card applied</span>
+                  <span style={{ fontSize: 13, color: '#28704e', marginLeft: 8 }}>{gcCode} — ${gcApplied.toFixed(2)} off</span>
+                  {gcBalance > gcApplied && <span style={{ fontSize: 11, color: 'var(--muted)', display: 'block' }}>Remaining balance after this booking: ${(gcBalance - gcApplied).toFixed(2)}</span>}
+                </div>
+                <button className="link-btn" onClick={removeGiftCard} style={{ fontSize: 12 }}>Remove</button>
+              </div>
+            )}
+            {gcErr && <p className="error" style={{ marginTop: 4 }}>{gcErr}</p>}
           </>}
         </div>
 
@@ -428,7 +482,8 @@ export default function Book() {
                       {quote.security_deposit > 0 && <div><span>Security authorization</span><span>${quote.security_deposit.toFixed(2)}</span></div>}
                     </>
                   )}
-                  <div className="total"><span>Total</span><span>${quote.total.toFixed(2)} {quote.currency}</span></div>
+                  {gcApplied > 0 && <div className="discount"><span>Gift card ({gcCode})</span><span>−${gcApplied.toFixed(2)}</span></div>}
+                  <div className="total"><span>Total due</span><span>${Math.max(0, quote.total - gcApplied).toFixed(2)} {quote.currency}</span></div>
                 </div>
 
                 <p className="tiny">Pricing source: {quote.source}. Airbnb estimate uses same cleaning fee and tax rate for comparison.</p>

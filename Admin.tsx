@@ -460,6 +460,91 @@ function BookingsTab({ bookings, headers, load, fetchingEmails, fetchMsg, setFet
 }
 
 
+function GiftCardsTab({ headers }: { headers: (t?: string) => Record<string, string> }) {
+  const [cards, setCards] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [msg, setMsg] = useState('');
+  const [creating, setCreating] = useState(false);
+  const [form, setForm] = useState({ face_value: 100, recipient_name: '', recipient_email: '', buyer_name: 'Admin', buyer_email: '', message: '' });
+
+  const load = async () => {
+    setLoading(true);
+    try { const r = await api<any[]>('/api/gift-cards/admin', { headers: headers() }); setCards(r); }
+    catch {}
+    finally { setLoading(false); }
+  };
+
+  useEffect(() => { load(); }, []);
+
+  const create = async (e: React.FormEvent) => {
+    e.preventDefault(); setMsg('');
+    try {
+      const r = await api<any>('/api/gift-cards/admin', { method: 'POST', headers: { ...headers(), 'Content-Type': 'application/json' }, body: JSON.stringify(form) });
+      setMsg(`Created: ${r.code}`);
+      setForm({ face_value: 100, recipient_name: '', recipient_email: '', buyer_name: 'Admin', buyer_email: '', message: '' });
+      setCreating(false);
+      load();
+    } catch (e: any) { setMsg(e?.message || 'Error creating card.'); }
+  };
+
+  const voidCard = async (id: number) => {
+    if (!confirm('Void this gift card?')) return;
+    try { await api(`/api/gift-cards/admin/${id}/void`, { method: 'PUT', headers: headers() }); load(); }
+    catch (e: any) { alert(e?.message || 'Could not void.'); }
+  };
+
+  const statusColor = (s: string) => s === 'active' ? '#28704e' : s === 'pending' ? '#c47900' : '#c00';
+
+  return (
+    <SectionCard title="Gift Cards">
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+        <p style={{ margin: 0, fontSize: 14, color: 'var(--muted)' }}>Create manual codes, view all cards, and void active ones.</p>
+        <button className="btn" onClick={() => setCreating(c => !c)} style={{ padding: '8px 18px' }}>
+          {creating ? 'Cancel' : '+ Create card'}
+        </button>
+      </div>
+
+      {creating && (
+        <form onSubmit={create} style={{ background: 'var(--cream)', borderRadius: 10, padding: 20, marginBottom: 20, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+          <label>Face value ($)<input type="number" min={25} value={form.face_value} onChange={e => setForm(f => ({ ...f, face_value: +e.target.value }))} /></label>
+          <label>Recipient name<input value={form.recipient_name} onChange={e => setForm(f => ({ ...f, recipient_name: e.target.value }))} placeholder="Jane Smith" /></label>
+          <label>Recipient email<input type="email" value={form.recipient_email} onChange={e => setForm(f => ({ ...f, recipient_email: e.target.value }))} placeholder="jane@example.com" /></label>
+          <label>Buyer name<input value={form.buyer_name} onChange={e => setForm(f => ({ ...f, buyer_name: e.target.value }))} /></label>
+          <label>Buyer email<input type="email" value={form.buyer_email} onChange={e => setForm(f => ({ ...f, buyer_email: e.target.value }))} placeholder="buyer@example.com" /></label>
+          <label>Message (optional)<input value={form.message} onChange={e => setForm(f => ({ ...f, message: e.target.value }))} placeholder="Happy birthday!" /></label>
+          <div style={{ gridColumn: '1/-1', display: 'flex', gap: 10 }}>
+            <button className="btn wide" type="submit">Create &amp; activate</button>
+          </div>
+          {msg && <p style={{ gridColumn: '1/-1', margin: 0, color: msg.startsWith('Created') ? '#28704e' : 'var(--coral)', fontWeight: 600 }}>{msg}</p>}
+        </form>
+      )}
+
+      {loading ? <p style={{ color: 'var(--muted)', textAlign: 'center' }}>Loading…</p> : (
+        <table className="admin-table" style={{ fontSize: 13 }}>
+          <thead><tr>
+            <th>Code</th><th>Value</th><th>Balance</th><th>Recipient</th><th>Buyer</th><th>Status</th><th>Expires</th><th></th>
+          </tr></thead>
+          <tbody>
+            {cards.length === 0 && <tr><td colSpan={8} style={{ textAlign: 'center', color: '#aaa' }}>No gift cards yet.</td></tr>}
+            {cards.map(c => (
+              <tr key={c.id}>
+                <td><code style={{ fontFamily: 'monospace', fontWeight: 700, letterSpacing: 1 }}>{c.code}</code></td>
+                <td>${c.face_value.toFixed(0)}</td>
+                <td>${c.balance.toFixed(2)}</td>
+                <td>{c.recipient_name || '—'}<br /><span style={{ color: 'var(--muted)', fontSize: 11 }}>{c.recipient_email}</span></td>
+                <td>{c.buyer_name || '—'}</td>
+                <td><span style={{ color: statusColor(c.status), fontWeight: 700 }}>{c.status}</span></td>
+                <td>{c.expires_at ? c.expires_at.slice(0, 10) : '—'}</td>
+                <td>{c.status === 'active' && <button className="btn" style={{ padding: '4px 12px', fontSize: 12, background: 'var(--coral)', color: '#fff', border: 'none' }} onClick={() => voidCard(c.id)}>Void</button>}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </SectionCard>
+  );
+}
+
 export default function Admin() {
   const [token, setToken] = useState(localStorage.getItem('adminToken') || '');
   const [username, setUsername] = useState('admin');
@@ -573,16 +658,17 @@ export default function Admin() {
   const avgBooking = confirmedBookings.length ? totalRevenue / confirmedBookings.length : 0;
   const convRate = analytics?.unique_sessions ? ((analytics.funnel?.find((f: any) => f.step === 'Booking Confirmed')?.count || 0) / analytics.unique_sessions * 100).toFixed(1) : '0.0';
 
-  const tabs = ['overview', 'calendar', 'pms', 'tasks', 'financials', 'pricing', 'screenshot', 'property', 'reviews', 'messages', 'analytics', 'bookings', 'payments', 'customers', 'chat', 'marketing', 'settings'];
+  const tabs = ['overview', 'calendar', 'pms', 'tasks', 'financials', 'pricing', 'screenshot', 'property', 'reviews', 'messages', 'analytics', 'bookings', 'payments', 'customers', 'chat', 'marketing', 'gift_cards', 'settings'];
 
   const tabLabel = (t: string) =>
     t === 'pms' ? 'PMS' : t === 'financials' ? 'Financials' : t === 'screenshot' ? 'Import Data'
+    : t === 'gift_cards' ? 'Gift Cards'
     : t.replace(/_/g,' ').charAt(0).toUpperCase() + t.replace(/_/g,' ').slice(1);
 
   const TAB_ICONS: Record<string, string> = {
     overview:'🏠', calendar:'📅', pms:'🔄', tasks:'✅', financials:'💰', pricing:'🏷️',
     screenshot:'📥', property:'🏡', reviews:'⭐', messages:'💬', analytics:'📊',
-    bookings:'📋', payments:'💳', customers:'👥', chat:'🗨️', marketing:'📣', settings:'⚙️',
+    bookings:'📋', payments:'💳', customers:'👥', chat:'🗨️', marketing:'📣', gift_cards:'🎁', settings:'⚙️',
   };
 
   const selectTab = (t: string) => { setTab(t); setMobileNavOpen(false); };
@@ -1030,6 +1116,8 @@ export default function Admin() {
 
         {/* ── MARKETING ── */}
         {tab === 'marketing' && <MarketingTab headers={headers} />}
+
+        {tab === 'gift_cards' && <GiftCardsTab headers={headers} />}
 
         {/* ── SETTINGS ── */}
         {tab === 'settings' && <>

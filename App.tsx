@@ -31,6 +31,7 @@ import OceanAvatar from './OceanAvatar';
 import GeoGate from './GeoGate';
 import CaretakerDashboard from './CaretakerDashboard';
 import ResetPassword from './ResetPassword';
+import GiftCards from './GiftCards';
 import { trackPageView } from './analytics';
 
 function RouteTracker() {
@@ -79,6 +80,7 @@ export default function App() {
       <Route path="/orange-beach-spring-break" element={<SpringBreak />} />
       <Route path="/caretaker" element={<CaretakerDashboard />} />
       <Route path="/reset-password" element={<ResetPassword />} />
+      <Route path="/gift-cards" element={<GiftCards />} />
       <Route path="*" element={<NotFound />} />
     </Routes>
   </>;

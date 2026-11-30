@@ -12,8 +12,8 @@ import httpx
 import asyncio
 from config import settings
 from db import Base, engine, get_db
-from models import AppSettings, ChatMessage, BookingRequest, Customer, IcalReservation, Task, Expense, GuestReview, AutoMessage, PropertyInfo, DailyPrice, MarketingLog, ManualBlock, CaretakerAccount, PriceOverride, PasswordResetToken, AdminCredential, MarketingCampaign, MarketingSpot
-from schemas import AdminLogin, ChatIn, BookingIn, SettingsSchema, CustomerRegister, CustomerLogin, PriceOverrideIn
+from models import AppSettings, ChatMessage, BookingRequest, Customer, IcalReservation, Task, Expense, GuestReview, AutoMessage, PropertyInfo, DailyPrice, MarketingLog, ManualBlock, CaretakerAccount, PriceOverride, PasswordResetToken, AdminCredential, MarketingCampaign, MarketingSpot, GiftCard
+from schemas import AdminLogin, ChatIn, BookingIn, SettingsSchema, CustomerRegister, CustomerLogin, PriceOverrideIn, GiftCardPurchaseIn
 from passlib.context import CryptContext
 _pwd=CryptContext(schemes=['bcrypt'],deprecated='auto')
 from integrations import airbnb_available, pricelabs_nightly_rate, sync_platform_ical, _extract_guest_info, _is_cross_calendar_block, _BLOCK_SUMMARIES
@@ -23,7 +23,7 @@ from email_service import (send_booking_confirmation, send_owner_notification,
     preview_booking_confirmation, preview_pre_arrival, preview_checkout_reminder, preview_review_request,
     send_marketing_campaign, send_caretaker_notification, send_password_reset, send_username_reminder,
     build_campaign_email_html, send_campaign_to_guest, send_approval_email, HOLIDAY_TEMPLATES,
-    send_contact_notification)
+    send_contact_notification, send_gift_card_to_recipient, send_gift_card_confirmation)
 import secrets
 import hashlib
 app=FastAPI(title='Coastal Haven API',version='1.0.0')
@@ -676,20 +676,41 @@ async def checkout(payload:BookingIn,db:Session=Depends(get_db),authorization:st
             db.add(c);db.commit();db.refresh(c);cid=c.id
         else:
             cid=existing.id
+    # Validate gift card if provided
+    gc=None; gc_applied=0.0
+    if payload.gift_card_code:
+        gc=db.query(GiftCard).filter(GiftCard.code==payload.gift_card_code.upper().strip()).first()
+        if not gc or gc.status not in ('active',) or gc.expires_at<datetime.now():
+            raise HTTPException(400,'Invalid or expired gift card code')
+        gc_applied=min(gc.balance,q['total'])
+    stripe_charge=round(q['total']-gc_applied,2)
     booking=BookingRequest(checkin=payload.checkin,checkout=payload.checkout,guests=payload.guests,guest_name=payload.guest_name,email=payload.email,phone=payload.phone,address=payload.address,customer_id=cid,total=q['total'],status='payment_pending' if s.instant_booking else 'pending_approval')
     db.add(booking);db.commit();db.refresh(booking)
     if not s.instant_booking: return {'status':'pending_approval','booking_id':booking.id}
+    # Gift card fully covers the booking — no Stripe needed
+    if stripe_charge<=0 and gc:
+        gc.balance=max(0,gc.balance-gc_applied)
+        if gc.balance==0: gc.status='fully_redeemed'
+        booking.status='confirmed'; db.commit(); db.refresh(booking)
+        data={'id':booking.id,'checkin':booking.checkin,'checkout':booking.checkout,'guests':booking.guests,'guest_name':booking.guest_name,'email':booking.email,'phone':booking.phone,'address':booking.address,'total':booking.total}
+        if booking.email: send_owner_notification(data)
+        _notify_caretakers(db,{**data,'platform':'direct'})
+        return {'status':'confirmed','booking_id':booking.id}
     if not settings.active_stripe_secret_key: raise HTTPException(503,'Stripe is not configured. Please contact us to complete your booking.')
     stripe.api_key=settings.active_stripe_secret_key
     success_url=settings.stripe_success_url+f'&booking_id={booking.id}'
+    desc=f"{payload.checkin} to {payload.checkout}, {payload.guests} guests"
+    if gc_applied>0: desc+=f' (${gc_applied:.0f} gift card applied)'
+    meta={'booking_id':str(booking.id)}
+    if gc: meta['gift_card_code']=gc.code; meta['gift_card_applied']=str(gc_applied)
     try:
         session=stripe.checkout.Session.create(
             mode='payment',
-            line_items=[{'price_data':{'currency':'usd','product_data':{'name':'Coastal Haven — Orange Beach stay','description':f"{payload.checkin} to {payload.checkout}, {payload.guests} guests"},'unit_amount':max(50,round(q['total']*100))},'quantity':1}],
+            line_items=[{'price_data':{'currency':'usd','product_data':{'name':'Coastal Haven — Orange Beach stay','description':desc},'unit_amount':max(50,round(stripe_charge*100))},'quantity':1}],
             customer_email=payload.email or None,
             success_url=success_url,
             cancel_url=settings.stripe_cancel_url,
-            metadata={'booking_id':str(booking.id)}
+            metadata=meta
         )
     except stripe.error.AuthenticationError:
         raise HTTPException(503,'Payment system configuration error. Please contact us to complete your booking.')
@@ -721,20 +742,114 @@ async def stripe_webhook(request:Request,db:Session=Depends(get_db)):
         raise HTTPException(400,str(e))
     if event['type']=='checkout.session.completed':
         session=event['data']['object']
-        bid=int(session.get('metadata',{}).get('booking_id',0))
-        if bid:
-            b=db.get(BookingRequest,bid)
-            if b:
-                b.status='confirmed'; db.commit(); db.refresh(b)
-                data={'id':b.id,'checkin':b.checkin,'checkout':b.checkout,'guests':b.guests,'guest_name':b.guest_name,'email':b.email,'phone':b.phone,'address':b.address,'total':b.total}
-                if b.email:
-                    send_owner_notification(data)
-                _notify_caretakers(db, {**data, 'platform':'direct'})
+        meta=session.get('metadata',{})
+        # Gift card purchase
+        if meta.get('type')=='gift_card':
+            gc_id=int(meta.get('gc_id',0))
+            if gc_id:
+                gc=db.get(GiftCard,gc_id)
+                if gc and gc.status=='pending':
+                    gc.status='active'; db.commit(); db.refresh(gc)
+                    card_dict=_gc_to_dict(gc)
+                    send_gift_card_to_recipient(card_dict)
+                    if gc.buyer_email and gc.buyer_email!=gc.recipient_email:
+                        send_gift_card_confirmation(card_dict)
+        # Regular booking
+        else:
+            bid=int(meta.get('booking_id',0))
+            if bid:
+                b=db.get(BookingRequest,bid)
+                if b:
+                    b.status='confirmed'; db.commit(); db.refresh(b)
+                    # Deduct gift card if used for partial payment
+                    gc_code=meta.get('gift_card_code','')
+                    gc_applied=float(meta.get('gift_card_applied','0'))
+                    if gc_code and gc_applied>0:
+                        gc=db.query(GiftCard).filter(GiftCard.code==gc_code).first()
+                        if gc:
+                            gc.balance=max(0,gc.balance-gc_applied)
+                            if gc.balance==0: gc.status='fully_redeemed'
+                            db.commit()
+                    data={'id':b.id,'checkin':b.checkin,'checkout':b.checkout,'guests':b.guests,'guest_name':b.guest_name,'email':b.email,'phone':b.phone,'address':b.address,'total':b.total}
+                    if b.email:
+                        send_owner_notification(data)
+                    _notify_caretakers(db, {**data, 'platform':'direct'})
     return {'ok':True}
 
 @app.get('/api/host-contact')
 def host_contact():
     return {'phone': settings.host_phone}
+
+# ── Gift Cards ───────────────────────────────────────────────────────────────
+import string as _string
+def _gen_gc_code() -> str:
+    chars = [c for c in (_string.ascii_uppercase + _string.digits) if c not in 'O0I1']
+    return 'BEACH-' + ''.join(secrets.choice(chars) for _ in range(4)) + '-' + ''.join(secrets.choice(chars) for _ in range(4))
+
+def _gc_to_dict(gc: GiftCard) -> dict:
+    return {'id':gc.id,'code':gc.code,'face_value':gc.face_value,'balance':gc.balance,'buyer_name':gc.buyer_name,'buyer_email':gc.buyer_email,'recipient_name':gc.recipient_name,'recipient_email':gc.recipient_email,'message':gc.message,'status':gc.status,'created_at':gc.created_at.isoformat(),'expires_at':gc.expires_at.isoformat()}
+
+@app.get('/api/gift-card/validate')
+def gift_card_validate(code:str='',db:Session=Depends(get_db)):
+    if not code: raise HTTPException(400,'Code required')
+    gc=db.query(GiftCard).filter(GiftCard.code==code.upper().strip()).first()
+    if not gc: raise HTTPException(404,'Gift card not found')
+    if gc.status=='void': raise HTTPException(400,'This gift card has been voided')
+    if gc.status=='fully_redeemed': raise HTTPException(400,'This gift card has already been fully redeemed')
+    if gc.status=='pending': raise HTTPException(400,'This gift card payment is not yet complete')
+    from datetime import timezone
+    if gc.expires_at < datetime.now(): raise HTTPException(400,'This gift card has expired')
+    return {'code':gc.code,'balance':gc.balance,'face_value':gc.face_value,'expires_at':gc.expires_at.isoformat()[:10]}
+
+@app.post('/api/gift-cards/purchase')
+async def gift_card_purchase(payload:GiftCardPurchaseIn,db:Session=Depends(get_db)):
+    if payload.face_value < 25: raise HTTPException(400,'Minimum gift card value is $25')
+    if payload.face_value > 5000: raise HTTPException(400,'Maximum gift card value is $5000')
+    if not settings.active_stripe_secret_key: raise HTTPException(503,'Payment not configured')
+    code = _gen_gc_code()
+    while db.query(GiftCard).filter(GiftCard.code==code).first():
+        code = _gen_gc_code()
+    gc = GiftCard(code=code,face_value=payload.face_value,balance=payload.face_value,buyer_name=payload.buyer_name,buyer_email=payload.buyer_email,recipient_name=payload.recipient_name,recipient_email=payload.recipient_email,message=payload.message,status='pending')
+    db.add(gc); db.commit(); db.refresh(gc)
+    stripe.api_key = settings.active_stripe_secret_key
+    success_url = f'{settings.stripe_success_url.rsplit("/book",1)[0]}/gift-cards?success=1&gc_id={gc.id}'
+    cancel_url  = f'{settings.stripe_cancel_url.rsplit("/book",1)[0]}/gift-cards'
+    session = stripe.checkout.Session.create(
+        mode='payment',
+        line_items=[{'price_data':{'currency':'usd','product_data':{'name':f'Coastal Haven Gift Card — ${payload.face_value:.0f}','description':f'For {payload.recipient_name} · Valid 1 year'},'unit_amount':int(payload.face_value*100)},'quantity':1}],
+        customer_email=payload.buyer_email or None,
+        success_url=success_url,
+        cancel_url=cancel_url,
+        metadata={'type':'gift_card','gc_id':str(gc.id)}
+    )
+    gc.stripe_session_id = session.id; db.commit()
+    return {'url':session.url,'gc_id':gc.id}
+
+@app.get('/api/gift-cards/admin',dependencies=[Depends(require_admin)])
+def gc_admin_list(db:Session=Depends(get_db)):
+    cards=db.query(GiftCard).order_by(GiftCard.created_at.desc()).all()
+    return [_gc_to_dict(c) for c in cards]
+
+@app.post('/api/gift-cards/admin',dependencies=[Depends(require_admin)])
+def gc_admin_create(payload:GiftCardPurchaseIn,db:Session=Depends(get_db),background_tasks:BackgroundTasks=BackgroundTasks()):
+    code = _gen_gc_code()
+    while db.query(GiftCard).filter(GiftCard.code==code).first():
+        code = _gen_gc_code()
+    gc = GiftCard(code=code,face_value=payload.face_value,balance=payload.face_value,buyer_name=payload.buyer_name,buyer_email=payload.buyer_email,recipient_name=payload.recipient_name,recipient_email=payload.recipient_email,message=payload.message,status='active')
+    db.add(gc); db.commit(); db.refresh(gc)
+    card_dict = _gc_to_dict(gc)
+    if gc.recipient_email:
+        background_tasks.add_task(send_gift_card_to_recipient, card_dict)
+    if gc.buyer_email and gc.buyer_email != gc.recipient_email:
+        background_tasks.add_task(send_gift_card_confirmation, card_dict)
+    return _gc_to_dict(gc)
+
+@app.put('/api/gift-cards/admin/{gc_id}/void',dependencies=[Depends(require_admin)])
+def gc_admin_void(gc_id:int,db:Session=Depends(get_db)):
+    gc=db.get(GiftCard,gc_id)
+    if not gc: raise HTTPException(404,'Gift card not found')
+    gc.status='void'; db.commit()
+    return {'ok':True}
 
 @app.post('/api/chat/messages')
 def chat(payload:ChatIn,background_tasks:BackgroundTasks,db:Session=Depends(get_db)):
